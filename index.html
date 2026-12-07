@@ -36,10 +36,10 @@ button[aria-pressed=true]{background:#8fd3ff;color:#0a2540;border-color:#8fd3ff;
 nav.tabs{display:flex;gap:4px;margin-top:22px;overflow-x:auto}
 nav.tabs a{flex:none;text-decoration:none;color:#8fb4d6;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:600;min-height:44px}
 nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
-.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden;margin-bottom:20px;border:1px solid var(--line)}
-.now div{background:var(--panel);padding:12px 16px}
+.now{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden;margin-bottom:20px;border:1px solid var(--line)}
+.now div{background:var(--panel);padding:10px 10px 12px}
 .now small,.card small{display:block;color:var(--mut);font-size:13px}
-.now strong{font-size:clamp(24px,3vw,32px);font-weight:600;white-space:nowrap}
+.now strong{font-size:clamp(17px,3vw,26px);font-weight:600;white-space:nowrap}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:20px}
 .fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .fig.short{min-height:260px}
@@ -76,11 +76,12 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .rt{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column}
 .rt b{font-size:14px;color:var(--mut);font-weight:600}.rt .big{font-size:30px;font-weight:600;line-height:1.1}.rt span{font-size:14px}.rt em{font-style:normal;font-weight:700;margin-top:4px}
 .pl2{color:light-dark(#c2336b,#ff8fb3)}.pl1{color:var(--mut);opacity:.6}
-.hero{display:flex;gap:20px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
-.hero>div:last-child{flex:1 1 150px}
-.hero .cmp{position:relative;width:150px;height:150px;flex:none}
-.hero strong{display:block;font-size:52px;font-weight:300;line-height:1}.hero strong span{font-size:20px;color:var(--mut)}
-.hero small{display:block;color:var(--mut);font-size:14px}
+.hero{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.hero .ht{min-width:0}
+.hero .cmp{position:relative;width:132px;height:132px;flex:none}.hero .cmp svg{width:132px;height:132px}
+.hero strong{display:block;font-size:88px;font-weight:300;line-height:1;letter-spacing:-2px}
+.hero .ht>span{display:block;font-size:16px;margin-top:8px}
+.hero small{display:block;color:var(--mut);font-size:13px;margin-top:4px}
 .badge{position:absolute;right:-4px;top:-4px;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ff5c8a;color:#fff;box-shadow:0 0 0 3px var(--bg)}
 .badge.pl1{background:var(--line);color:var(--ink)}.badge svg{width:20px;height:20px}
 .plt{display:flex;gap:6px;align-items:center;margin:8px 0 0;font-size:14px;font-weight:600}.plt.pl0{color:var(--mut);font-weight:400}.plt.pl0 svg{opacity:.5}
@@ -401,19 +402,25 @@ function compassSvg(d,col,sp){
   <rect x="-21" y="-17" width="42" height="44" rx="8" fill="var(--panel)"/>
   <text y="6" text-anchor="middle" font-size="26" font-weight="700" fill="var(--ink)">${sp}</text><text y="22" text-anchor="middle" font-size="10" fill="var(--mut)">${U()} ${dname(d)}</text></svg>`;
 }
+function heroTemp(i){
+  const c=data.cur,f=v=>v==null?'–':Math.round(v);
+  if(c)return{t:f(c.temp),sub:`Feels like ${f(c.feels)}°`+(c.hum!=null?` · Humidity ${c.hum}%`:''),src:`Now at ${c.name}, ${c.time.split('/').pop()}`};
+  if(data.fc)return{t:f(data.fc.temperature_2m),sub:`Feels like ${f(data.fc.apparent_temperature)}°`+(data.fc.relative_humidity_2m!=null?` · Humidity ${data.fc.relative_humidity_2m}%`:''),src:'Model estimate (no BOM station nearby)'};
+  return{t:Math.round(data.te[i]),sub:sample?'Sample temperature':'Forecast temperature now',src:''};
+}
 function renderHero(i){
-  const p=planes(i);
-  $('hero').innerHTML=`<div class="cmp">${compassSvg(data.di[i],col(data.sp[i]),Math.round(cv(data.sp[i])))}${p?`<span class="badge pl${p}" title="${p===2?'Planes landing over Simmons St':'Planes may land over Simmons St (light winds)'}">${PLANE}</span>`:''}</div>
-  <div><small>Wind from</small><strong>${esc(dname(data.di[i]))}</strong><small>Gusts ${Math.round(cv(data.gu[i]))} ${U()}</small>
-  ${nearSyd?`<p class="plt pl${p||0}">${PLANE} ${['No landings over Simmons St now','Landings over Simmons St possible','Planes landing over Simmons St now'][p]}</p>`:''}</div>`;
+  const p=planes(i),h=heroTemp(i);
+  $('hero').innerHTML=`<div class="ht"><strong>${esc(String(h.t))}°</strong><span>${esc(h.sub)}</span>${h.src?`<small>${esc(h.src)}</small>`:''}
+  ${nearSyd?`<p class="plt pl${p||0}">${PLANE} ${['No landings over Simmons St now','Landings over Simmons St possible','Planes landing over Simmons St now'][p]}</p>`:''}</div>
+  <div class="cmp">${compassSvg(data.di[i],col(data.sp[i]),Math.round(cv(data.sp[i])))}${p?`<span class="badge pl${p}" title="${p===2?'Planes landing over Simmons St':'Planes may land over Simmons St (light winds)'}">${PLANE}</span>`:''}</div>`;
 }
 function renderNow(){
-  const i=nowIdx(),c=data.cur,f=v=>v==null?'–':v,td=days[0];
+  const i=nowIdx(),c=data.cur;
   const cells=[
-    c?[`${f(c.temp)}°`,`Now at ${c.name}, ${c.time}`]:data.fc?[`${f(data.fc.temperature_2m)}°`,'Now (model estimate)']:[`${data.te[i]}°`,sample?'Sample temperature':'Forecast temperature now'],
-    c?[`${f(c.feels)}°`,'Feels like']:data.fc?[`${f(data.fc.apparent_temperature)}°`,'Feels like']:[td?`${Math.round(td.lo)}° – ${Math.round(td.hi)}°`:'–','Today low – high'],
+    [`${Math.round(cv(data.gu[i]))} ${U()}`,'Gusts'],
     [data.wv[i]!=null?`${data.wv[i]} m`:'–','Waves'],
-    [`${data.pr[i]??'–'}%`,'Chance of rain this hour']
+    [`${data.pr[i]??'–'}%`,'Rain'],
+    [c&&c.press!=null?`${Math.round(c.press)}`:'–','Pressure']
   ];
   renderHero(i);
   $('now').innerHTML=cells.map(([a,b])=>`<div><small>${esc(b)}</small><strong>${esc(a)}</strong></div>`).join('');
