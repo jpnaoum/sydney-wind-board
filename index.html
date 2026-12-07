@@ -97,6 +97,8 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .al.warn{background:light-dark(#fff4e5,#3a2a12);border-color:#f59e3b}
 .al.rain{background:light-dark(#e8f3ff,#123a5c);border-color:#3b8fd9}
 .al svg{flex:none;margin-top:2px}.al b{display:block;font-size:17px}.al span{font-size:15px;color:var(--mut)}
+.al.slim{padding:6px 10px;gap:8px;align-items:center;border-radius:10px}.al.slim svg{width:18px;height:18px;margin:0}
+.al.slim>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.al.slim b{display:inline;font-size:14px;margin-right:6px}.al.slim span{font-size:13px}
 .moons{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .moons div{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px}
 .moons b{display:block;font-size:15px}.moons small{color:var(--mut);font-size:13px}
@@ -420,7 +422,7 @@ function routine(){
   const ni=nowIdx(),t0=data.t[ni],end=new Date(t0);end.setHours(23,0,0,0);if(end-t0<6*3600e3)end.setTime(t0.getTime()+12*3600e3);
   const ix=[];for(let i=ni;i<data.t.length&&data.t[i]<=end;i++)ix.push(i);
   if(ix.length){const pk=Math.max(...ix.map(i=>data.pr[i]??0)),wet=pk>=50,first=ix.find(i=>(data.pr[i]??0)>=50);
-    cards.push(`<div class="rt um${wet?' wet':''}"><b>Umbrella</b><span class="big">${pk}%</span><span>${wet?(first===ni?'rain likely now':'rain from '+hm(data.t[first])):'peak chance'}</span><span>${end.getDate()===t0.getDate()?'until tonight':'next 12 hours'}</span><em>${wet?'Bring umbrella':'No umbrella'}</em></div>`)}
+    cards.splice(1,0,`<div class="rt um${wet?' wet':''}"><b>Umbrella</b><span class="big">${pk}%</span><span>${wet?(first===ni?'rain likely now':'rain from '+hm(data.t[first])):'peak chance'}</span><span>${end.getDate()===t0.getDate()?'until tonight':'next 12 hours'}</span><em>${wet?'Bring umbrella':'No umbrella'}</em></div>`)}
   return cards.join('');
 }
 function alerts(){
@@ -436,7 +438,7 @@ function alerts(){
   // jumper: any time today (day or night) the temperature falls below 19°
   const cold=ix.find(i=>Math.round(data.te[i])<19);
   if(cold!=null){const lowI=ix.filter(i=>i>=cold).reduce((a,i)=>data.te[i]<data.te[a]?i:a,cold);
-    out.push(['warn',IC.cold,'Bring a jumper',cold===ni?`It's ${Math.round(data.te[ni])}° now${lowI!==ni?`, down to ${Math.round(data.te[lowI])}° by ${hm(data.t[lowI])}`:''}.`:`Drops below 19° from about ${hm(data.t[cold])}, down to ${Math.round(data.te[lowI])}° by ${hm(data.t[lowI])}.`])}
+    out.push(['warn slim',IC.cold,'Bring a jumper',cold===ni?`${Math.round(data.te[ni])}° now${lowI!==ni?`, ${Math.round(data.te[lowI])}° by ${hm(data.t[lowI])}`:''}`:`Under 19° from ${hm(data.t[cold])}, ${Math.round(data.te[lowI])}° by ${hm(data.t[lowI])}`])}
   const sth=d=>d>=135&&d<=225,nth=d=>d>=315||d<=90;
   const ch=ix.find((i,k)=>k>0&&sth(data.di[i])&&!sth(data.di[ix[k-1]])&&data.sp[i]>=12&&ix.slice(0,k).some(j=>nth(data.di[j])));
   if(ch!=null)out.push(['warn',IC.wind,'Southerly change',`Wind swings southerly around ${hm(data.t[ch])}, gusting ${Math.round(cv(Math.max(...ix.filter(i=>i>=ch).map(i=>data.gu[i]))))}\u00a0${U()}.`]);
@@ -446,7 +448,8 @@ function alerts(){
   const c2=ahead.find((i,k)=>k>0&&sth(data.di[i])&&!sth(data.di[ahead[k-1]])&&data.sp[i]>=15);
   if(c2!=null){const after=ahead.filter(i=>i>=c2&&i<c2+12),lo2=Math.round(Math.min(...after.map(i=>data.te[i]))),hi2=Math.round(data.te[Math.max(ahead[0],c2-1)]),wet=after.some(i=>(data.pr[i]??0)>=50);
     out.push(['warn',IC.wind,`Coming up: southerly change ${fmtD(data.t[c2],{weekday:'long'})}`,`Around ${hm(data.t[c2])}. ${hi2}° drops to ${lo2}°${wet?', rain likely':''}. Pack a jumper${wet?' and umbrella':''}.`])}
-  $('alerts').innerHTML=out.map(([c,ic,t,b])=>`<div class="al ${c}">${ic}<div><b>${esc(t)}</b><span>${esc(b)}</span></div></div>`).join('')+`<div class="rts">${routine()}</div>`;
+  const al=([c,ic,t,b])=>`<div class="al ${c}">${ic}<div><b>${esc(t)}</b><span>${esc(b)}</span></div></div>`;
+  $('alerts').innerHTML=out.filter(a=>!a[0].includes('slim')).map(al).join('')+`<div class="rts">${routine()}</div>`+out.filter(a=>a[0].includes('slim')).map(al).join('');
 }
 function compassSvg(d,col,sp){
   // classic dial (as first designed) with a slim drafting arrow pointing downwind
