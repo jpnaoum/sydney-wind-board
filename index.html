@@ -51,6 +51,7 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .grid th.rh{position:sticky;left:0;background:var(--panel);text-align:left;padding-right:10px;color:var(--mut);font-weight:400;min-width:90px;z-index:1}
 .grid .day{font-weight:700;text-align:left}
 .w{color:#0a2540;font-weight:700}
+#tToday td.tp{font-weight:900;font-size:17px}
 .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel)}
 .card b{font-size:17px}
@@ -60,6 +61,10 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
 .chart img{width:100%;border-radius:10px;background:#fff;display:block;min-height:120px}
+.radar{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#d9e3ea}
+.radar img{position:absolute;inset:0;width:100%;height:100%;min-height:0;border-radius:0;background:none}
+.chart img.rleg{min-height:0;background:none;margin-top:8px;border-radius:0}
+.row button[aria-pressed="true"]{background:var(--acc,#8fd3ff);color:#0a2540}
 .row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .row button{background:var(--panel);color:var(--ink);border-color:var(--line)}
 .note{font-size:13px;color:var(--mut)}
@@ -124,18 +129,25 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="hero" id="hero"></div>
     <div class="now" id="now"></div>
     <div class="panel"><h2>Hour by hour</h2><div class="grid"><table id="tToday"></table></div></div>
-    <div class="panel">
-      <h2 id="todayh">Wind today</h2>
-      <div class="fig short"><svg id="sToday" role="img" aria-label="Today's wind speed and gusts"></svg></div>
-      <div class="legend lg"></div>
+    <div class="panel chart" id="radPanel">
+      <h2>Rain radar (BOM Sydney, Terrey Hills)</h2>
+      <div class="radar" id="radar"><img id="rBg" alt=""><img id="rTopo" alt=""><img id="rFrame" alt="Bureau of Meteorology rain radar, latest loop"><img id="rLoc" alt=""><img id="rRange" alt=""></div>
+      <div class="row"><button id="rPlay">Pause</button><button data-r="IDR714">64 km</button><button data-r="IDR713" aria-pressed="true">128 km</button><button data-r="IDR712">256 km</button><span class="note" id="rtime"></span></div>
+      <img id="rLeg" class="rleg" alt="Rain intensity legend: light blue is light rain through to red and black for very heavy rain and hail">
+      <p class="note" id="rmsg">Loading radar…</p>
     </div>
-    <div class="two">
-      <div class="panel chart" id="synPanel">
+    <div class="panel chart" id="synPanel">
         <h2>Synoptic chart (BOM pressure analysis)</h2>
         <img id="syn" alt="Bureau of Meteorology mean sea-level pressure analysis chart">
         <div class="row"><button id="prev">Earlier</button><button id="next">Later</button><span class="note" id="syntime"></span></div>
         <p class="note" id="synmsg"></p>
       </div>
+    <div class="panel">
+      <h2 id="todayh">Wind today</h2>
+      <div class="fig short"><svg id="sToday" role="img" aria-label="Today's wind speed and gusts"></svg></div>
+      <div class="legend lg"></div>
+    </div>
+    <div class="srcwrap">
       <div class="panel">
         <h2>Sources</h2>
         <ul class="src">
@@ -256,7 +268,7 @@ const RAMP=[[0,'#bfe3fb'],[5,'#8fd3ff'],[10,'#6fdcb0'],[15,'#c3e65a'],[20,'#f6d7
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let st={loc:store.get('loc2',0),model:store.get('model','ecmwf_ifs025'),unit:store.get('unit','kn')};
+let st={loc:store.get('loc2',0),model:store.get('model','ecmwf_ifs025'),unit:store.get('unit','kn'),radar:store.get('radar','IDR713')};
 let data=null,days=[],sample=false,view='today';
 const col=k=>{let c=RAMP[0][1];for(const [v,h] of RAMP)if(k>=v)c=h;return c};
 const TRAMP=[[-99,'#5b8def'],[8,'#7fb2f0'],[12,'#a5d8ff'],[16,'#bfe8c9'],[20,'#ffe08a'],[24,'#ffb057'],[28,'#ff7a45'],[32,'#e8464b'],[36,'#b02a5b']];
@@ -313,7 +325,7 @@ async function load(){
   curLat=L.lat;const au=inAU(L.lat,L.lon),ns=nearest(L.lat,L.lon);L.st=au&&ns.d<60?ns.id:null;
   if(L.gps!==true&&L.n==='My location')L.n=au?'My location':`My location (${L.lat.toFixed(2)}, ${L.lon.toFixed(2)})`;
   $('synPanel').hidden=!au;$('outPanel').hidden=!au;
-  const model=au?st.model:'best_match';nearSyd=au&&km(L.lat,L.lon,-33.897,151.179)<60;if(!au)gpsMsg+='Outside Australia: using the best local forecast model worldwide. ';
+  const model=au?st.model:'best_match';nearSyd=au&&km(L.lat,L.lon,-33.897,151.179)<60;$('radPanel').hidden=!nearSyd;if(nearSyd)radar(st.radar);if(!au)gpsMsg+='Outside Australia: using the best local forecast model worldwide. ';
   $('place').textContent=L.n;$('status').textContent=gpsMsg+'Loading forecast…';
   const q=`latitude=${L.lat}&longitude=${L.lon}&timezone=auto`;
   try{
@@ -471,7 +483,7 @@ function grid(tb,idx,hourly){
   tb.innerHTML=`<tr><th class="rh"></th>${cells.map(([d,s])=>`<th colspan="${s}" class="day">${esc(s>2?d:'')}</th>`).join('')}</tr>`+
     row('Time',i=>`<td>${data.t[i].toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</td>`)+
     row('Sky',i=>{const k=skyOf(i);return k?`<td class="sky sky-${k[0]}" title="${k[1]}">${SKY[k[0]]}<span class="vh">${k[1]}</span></td>`:'<td>–</td>'})+
-    row('Temp °C',i=>`<td class="w" style="background:${tcol(data.te[i])}${data.te[i]>=32?';color:#fff':''}">${Math.round(data.te[i])}</td>`)+
+    row('Temp °C',i=>`<td class="w tp" style="background:${tcol(data.te[i])}${data.te[i]>=32?';color:#fff':''}">${Math.round(data.te[i])}</td>`)+
     row('Direction',i=>`<td title="${dname(data.di[i])}">${arrow(data.di[i])}<br><small>${dname(data.di[i])}</small></td>`)+
     row(`Wind ${U()}`,i=>`<td class="w" style="background:${col(data.sp[i])}">${Math.round(cv(data.sp[i]))}</td>`)+
     row(`Gust ${U()}`,i=>`<td class="w" style="background:${col(data.gu[i])}">${Math.round(cv(data.gu[i]))}</td>`)+
@@ -505,6 +517,27 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 
+// BOM rain radar loop: find the frames from the last hour by probing minute timestamps
+let rFrames=[],rIdx=0,rTimer=null,rPlaying=true,rProd='';
+const RT='https://www.bom.gov.au/products/radar_transparencies/';
+function rStamp(d){const p=n=>String(n).padStart(2,'0');return `${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}`}
+function radar(prod){
+  if(prod===rProd&&rFrames.length)return;rProd=prod;st.radar=prod;store.set('radar',prod);
+  document.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===prod));
+  $('rBg').src=RT+prod+'.background.png';$('rTopo').src=RT+prod+'.topography.png';$('rLoc').src=RT+prod+'.locations.png';$('rRange').src=RT+prod+'.range.png';$('rLeg').src=RT+'IDR.legend.0.png';
+  clearInterval(rTimer);rFrames=[];$('rmsg').textContent='Loading radar…';
+  const now=Date.now(),found=[];let pending=0;
+  for(let m=2;m<=62;m++){const d=new Date(now-m*60e3);d.setUTCSeconds(0,0);const url=`https://www.bom.gov.au/radar/${prod}.T.${rStamp(d)}.png`;
+    pending++;const im=new Image();im.onload=()=>{found.push({t:d,url});done()};im.onerror=done;im.src=url;}
+  function done(){if(--pending)return;if(prod!==rProd)return;
+    rFrames=found.sort((a,b)=>a.t-b.t).slice(-8);
+    if(!rFrames.length){$('rmsg').innerHTML='Can\'t load BOM radar images here. <a href="https://www.bom.gov.au/products/'+prod+'.loop.shtml">Open the radar on BOM</a>.';return}
+    $('rmsg').textContent='';rIdx=rFrames.length-1;showR();if(rPlaying)rTimer=setInterval(()=>{rIdx=(rIdx+1)%rFrames.length;showR()},600);}
+}
+function showR(){const f=rFrames[rIdx];$('rFrame').src=f.url;$('rtime').textContent=f.t.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit',timeZone:'Australia/Sydney'})+(rIdx===rFrames.length-1?' (latest)':'')}
+$('rPlay').onclick=()=>{rPlaying=!rPlaying;$('rPlay').textContent=rPlaying?'Pause':'Play';clearInterval(rTimer);if(rPlaying&&rFrames.length)rTimer=setInterval(()=>{rIdx=(rIdx+1)%rFrames.length;showR()},600);else if(rFrames.length){rIdx=rFrames.length-1;showR()}};
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>radar(b.dataset.r));
+['rLeg','rBg','rTopo','rLoc','rRange'].forEach(k=>$(k).onerror=e=>{e.target.style.visibility='hidden'});['rLeg','rBg','rTopo','rLoc','rRange'].forEach(k=>$(k).onload=e=>{e.target.style.visibility=''});
 let synT=(()=>{const d=new Date();d.setUTCMinutes(0,0,0);d.setUTCHours(Math.floor(d.getUTCHours()/6)*6);return d})(),tries=0;
 const synLatest=synT.getTime();
 const synUrl=d=>{const p=n=>String(n).padStart(2,'0');return `https://www.bom.gov.au/fwo/IDY00030.${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}${p(d.getUTCHours())}00.png`};
