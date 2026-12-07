@@ -62,6 +62,9 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .drow .rn{text-align:right;color:var(--mut);line-height:1.15}.drow .rn small{display:block;font-size:11px}
 .drow .ic{display:flex;flex-direction:column;align-items:center;gap:2px}.drow .ic svg{display:block}
 .drow .ic .pl2{color:#e5243b}
+.drow .tide{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 4px;font-size:11.5px;letter-spacing:-.1px;border-top:1px dashed var(--line);padding-top:5px;margin-top:1px;white-space:nowrap}
+.drow .tide .tl{color:var(--mut);width:43px}.drow .tide .hi{color:#1d6fb8;font-weight:600}.drow .tide .lo{color:var(--mut)}.drow .tide small{font-size:11px;font-weight:400}
+#tToday td.tp,#tWeek td.tp,.drow .tt span{box-shadow:inset 0 0 0 1.5px #111}
 .card b{font-size:17px}
 .card .t{font-size:26px;font-weight:600;white-space:nowrap}
 .card .t span{color:var(--mut);font-size:18px;font-weight:400}
@@ -174,7 +177,8 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
   </section>
 
   <section id="v-week" hidden>
-    <div class="days" id="dWeek" style="margin-bottom:20px"></div>
+    <div class="days" id="dWeek"></div>
+    <p class="note" id="tideNote" style="margin:6px 2px 20px" hidden>Tides: ▲ high, ▼ low, with height in metres above or below mean sea level. Modelled for the coast's edge, so times can be out by up to about half an hour. For exact times use <a href="https://www.bom.gov.au/australia/tides/">BOM tide tables (Fort Denison)</a>.</p>
     <div class="panel">
       <h2>Wind, next 7 days</h2>
       <div class="fig"><svg id="sWeek" role="img" aria-label="Wind speed and gusts, next 7 days"></svg></div>
@@ -309,6 +313,7 @@ function sampleData(){
     o.te.push(+(20+6*Math.sin((hr-9)/24*2*Math.PI)+2*Math.sin(day/2.5)-(ch?4:0)).toFixed(1));
     o.pr.push(wet?60:5);o.rn.push(wet&&hr%3===0?0.8:0);o.wv.push(day<7?+(1+(ch?1.2:0)+.2*Math.sin(h/5)).toFixed(1):null);
   }
+  o.sl=o.t.map(d=>{const h=d.getTime()/36e5;return h<0?null:+(0.55*Math.cos(2*Math.PI*(h-3)/12.42)+0.12*Math.cos(2*Math.PI*h/23.93)).toFixed(3)});o.sl=o.sl.map((v,i)=>i<192?v:null);
   o.wc=o.t.map((d,i)=>o.pr[i]>=50?61:[0,1,2,3][(d.getDate()+Math.floor(d.getHours()/4))%4]);o.dy=o.t.map(d=>d.getHours()>=6&&d.getHours()<20?1:0);
   o.cur=null;return o;
 }
@@ -343,13 +348,16 @@ async function load(){
     const [f,ap,m]=await Promise.all([
       fetch(`https://api.open-meteo.com/v1/forecast?${q}&forecast_days=16&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,weather_code,is_day&wind_speed_unit=kn&current=temperature_2m,apparent_temperature,relative_humidity_2m&models=${model}`).then(r=>{if(!r.ok)throw 0;return r.json()}),
       nearSyd?fetch(`https://api.open-meteo.com/v1/forecast?latitude=-33.946&longitude=151.177&timezone=Australia%2FSydney&forecast_days=16&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&models=${model}`).then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null),
-      fetch(`https://marine-api.open-meteo.com/v1/marine?${q}&forecast_days=7&hourly=wave_height`).then(r=>r.ok?r.json():null).catch(()=>null)
+      fetch(`https://marine-api.open-meteo.com/v1/marine?${q}&forecast_days=8&hourly=wave_height`).then(r=>r.ok?r.json():null).catch(()=>null)
     ]);
-    const H=f.hourly,wm=new Map();
+    const tq=nearSyd?'latitude=-33.84&longitude=151.30&timezone=auto':q;
+    const tj=await fetch(`https://marine-api.open-meteo.com/v1/marine?${tq}&forecast_days=8&hourly=sea_level_height_msl`).then(r=>r.ok?r.json():null).catch(()=>null);
+    const H=f.hourly,wm=new Map(),tm=new Map();
+    if(tj&&tj.hourly)tj.hourly.time.forEach((s,i)=>tm.set(s,tj.hourly.sea_level_height_msl[i]));
     if(m&&m.hourly)m.hourly.time.forEach((s,i)=>wm.set(s,m.hourly.wave_height[i]));
     const ok=H.time.map((_,i)=>H.temperature_2m[i]!=null&&H.wind_speed_10m[i]!=null);
     const pick=a=>a.filter((_,i)=>ok[i]);
-    data={t:pick(H.time).map(s=>new Date(s)),sp:pick(H.wind_speed_10m),gu:pick(H.wind_gusts_10m.map((g,i)=>g??H.wind_speed_10m[i])),di:pick(H.wind_direction_10m),te:pick(H.temperature_2m),pr:pick(H.precipitation_probability),rn:pick(H.precipitation),wc:pick(H.weather_code),dy:pick(H.is_day),wv:pick(H.time.map(s=>wm.get(s)??null)),cur:null,fc:f.current||null};
+    data={t:pick(H.time).map(s=>new Date(s)),sp:pick(H.wind_speed_10m),gu:pick(H.wind_gusts_10m.map((g,i)=>g??H.wind_speed_10m[i])),di:pick(H.wind_direction_10m),te:pick(H.temperature_2m),pr:pick(H.precipitation_probability),rn:pick(H.precipitation),wc:pick(H.weather_code),dy:pick(H.is_day),wv:pick(H.time.map(s=>wm.get(s)??null)),sl:pick(H.time.map(s=>tm.get(s)??null)),cur:null,fc:f.current||null};
     data.ap=new Map();if(ap&&ap.hourly)ap.hourly.time.forEach((t,i)=>data.ap.set(new Date(t).getTime(),[ap.hourly.wind_direction_10m[i],ap.hourly.wind_speed_10m[i]]));
     sample=false;
     $('status').textContent=gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:'No BOM station nearby; using forecast temperature. ')+'Forecast updated '+new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});
@@ -503,6 +511,16 @@ function grid(tb,idx,hourly){
     (nearSyd?row('Planes',i=>{const p=planes(i);return `<td class="pl${p}" title="${['No arrivals expected','Possible arrivals (light winds)','Arrivals likely'][p]}">${p?PLANE:''}</td>`}):'');
 }
 
+// High and low tides from hourly sea level: local extrema, refined with a parabola through 3 points
+function tides(ix){
+  const out=[],v=data.sl||[];
+  for(const i of ix){const a=v[i-1],b=v[i],c=v[i+1];if(a==null||b==null||c==null)continue;
+    const hi=b>a&&b>=c,lo=b<a&&b<=c;if(!hi&&!lo)continue;
+    const den=a-2*b+c,off=den?0.5*(a-c)/den:0,h=b-0.25*(a-c)*off;
+    out.push({hi,t:new Date(data.t[i].getTime()+off*36e5),h})}
+  return out;
+}
+const tfmt=d=>d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}).replace(' ','');
 function weekRows(el,list){
   el.classList.add('rows');
   el.innerHTML=list.map(d=>{const dt=new Date(d.d),mp=moonP(new Date(d.d).setHours(21)),n=nearSyd?d.ix.filter(i=>planes(i)===2).length:0,tc=v=>`background:${tcol(v)}${v>=32?';color:#fff':''}`;
@@ -510,7 +528,9 @@ function weekRows(el,list){
     <div class="tt"><span style="${tc(d.hi)}" title="High">${Math.round(d.hi)}</span><span style="${tc(d.lo)}" title="Low">${Math.round(d.lo)}</span></div>
     <span class="pill w" style="background:${col(d.ws)}">${arrow(d.dir,14)} ${dname(d.dir)} ${Math.round(cv(d.ws))}–${Math.round(cv(d.wg))}</span>
     <div class="rn">${d.pr}%${d.rn>=0.2?`<small>${d.rn.toFixed(1)} mm</small>`:''}</div>
-    <div class="ic"><span title="${esc(moonName(mp))}">${moonSvg(mp,8)}</span>${n?`<span class="pl2" title="Arrivals over Newtown about ${n} hours">${PLANE}</span>`:''}</div></div>`}).join('');
+    <div class="ic"><span title="${esc(moonName(mp))}">${moonSvg(mp,8)}</span>${n?`<span class="pl2" title="Arrivals over Newtown about ${n} hours">${PLANE}</span>`:''}</div>
+    ${(tl=>tl.length?`<div class="tide" title="Tides">${tl.map(x=>`<span class="${x.hi?'hi':'lo'}">${x.hi?'▲':'▼'} ${tfmt(x.t)} <small>${x.h>=0?'+':'−'}${Math.abs(x.h).toFixed(1)}</small></span>`).join('')}</div>`:'')(tides(d.ix))}</div>`}).join('');
+  $('tideNote').hidden=!list.some(d=>tides(d.ix).length);
 }
 function dayCards(el,list){
   el.innerHTML=list.map(d=>`<div class="card"><b>${esc(fmtD(d.d,{weekday:'short',day:'numeric',month:'short'}))}</b>
