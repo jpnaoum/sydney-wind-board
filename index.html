@@ -86,8 +86,10 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .hero strong{display:block;font-size:88px;font-weight:300;line-height:1;letter-spacing:-2px}
 .hero .ht>span{display:block;font-size:16px;margin-top:8px}
 .hero small{display:block;color:var(--mut);font-size:13px;margin-top:4px}
-.badge{position:absolute;right:-4px;top:-4px;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ff5c8a;color:#fff;box-shadow:0 0 0 3px var(--bg)}
-.badge.pl1{background:var(--line);color:var(--ink)}.badge svg{width:20px;height:20px}
+.badge{position:absolute;right:-6px;top:-6px;width:34px;height:34px;display:flex;align-items:center;justify-content:center}
+.hero .cmp .badge svg{width:32px;height:32px;fill:none;stroke:var(--mut);stroke-width:1.3;stroke-linejoin:round}
+.hero .badge.pl1 svg{fill:rgba(229,36,59,.25);stroke:#e5243b}
+.hero .badge.pl2 svg{fill:#e5243b;stroke:#b3121f}
 .plt{display:flex;gap:6px;align-items:center;margin:8px 0 0;font-size:14px;font-weight:600}.plt.pl0{color:var(--mut);font-weight:400}.plt.pl0 svg{opacity:.5}
 .sky{color:var(--ink)}.sky-sun,.sky-part{color:light-dark(#c77700,#f6d743)}.sky-rain{color:light-dark(#2f6fd6,#8fd3ff)}.sky-cloud{color:var(--mut)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -425,7 +427,7 @@ function renderHero(i){
   const p=planes(i),h=heroTemp(i);
   $('hero').innerHTML=`<div class="ht"><strong>${esc(String(h.t))}°</strong><span>${esc(h.sub)}</span>${h.src?`<small>${esc(h.src)}</small>`:''}
   ${nearSyd?`<p class="plt pl${p||0}">${PLANE} ${['No landings over Simmons St now','Landings over Simmons St possible','Planes landing over Simmons St now'][p]}</p>`:''}</div>
-  <div class="cmp">${compassSvg(data.di[i],col(data.sp[i]),Math.round(cv(data.sp[i])))}${p?`<span class="badge pl${p}" title="${p===2?'Planes landing over Simmons St':'Planes may land over Simmons St (light winds)'}">${PLANE}</span>`:''}</div>`;
+  <div class="cmp">${compassSvg(data.di[i],col(data.sp[i]),Math.round(cv(data.sp[i])))}${nearSyd?`<span class="badge pl${p}" role="img" aria-label="${['No planes landing over Simmons St','Planes may land over Simmons St (light winds)','Planes landing over Simmons St'][p]}">${PLANE.replace('fill="currentColor"','')}</span>`:''}</div>`;
 }
 function renderNow(){
   const i=nowIdx(),c=data.cur;
