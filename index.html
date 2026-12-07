@@ -50,10 +50,10 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
   nav.tabs{margin-top:8px}
   nav.tabs a{padding:8px 12px;min-height:36px;font-size:15px}
 }
-.now{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden;margin-bottom:20px;border:1px solid var(--line)}
-.now div{background:var(--panel);padding:10px 10px 12px}
-.now small,.card small{display:block;color:var(--mut);font-size:13px}
-.now strong{font-size:clamp(17px,3vw,26px);font-weight:600;white-space:nowrap}
+.now{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px;border:1px solid var(--line)}
+.now div{background:var(--panel);padding:6px 10px 7px}
+.now small,.card small{display:block;color:var(--mut);font-size:12px}
+.now strong{font-size:clamp(16px,3vw,24px);font-weight:600;white-space:nowrap}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:20px}
 .fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .fig.short{min-height:260px}
@@ -112,17 +112,17 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .rt.um{background:#e3effb;border-color:#a9cbee;color:#0c2a4a}.rt.um b{color:#2e5f8f}
 .rt.um.wet{background:#3b8fd9;border-color:#1f6fb8;color:#fff}.rt.um.wet b{color:#e3f0fc}.rt .big{font-size:24px;font-weight:600;line-height:1.15}.rt span{font-size:12px;line-height:1.3}.rt em{font-style:normal;font-weight:700;font-size:13px;line-height:1.2;margin-top:auto;padding-top:5px}
 .pl2{color:light-dark(#c2336b,#ff8fb3)}.pl1{color:var(--mut);opacity:.6}
-.hero{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.hero{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}
 .hero .ht{min-width:0}
-.hero .cmp{position:relative;width:132px;height:132px;flex:none}.hero .cmp svg{width:132px;height:132px}
-.hero strong{display:block;font-size:88px;font-weight:300;line-height:1;letter-spacing:-2px}
-.hero .ht>span{display:block;font-size:16px;margin-top:8px}
-.hero small{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+.hero .cmp{position:relative;width:116px;height:116px;flex:none}.hero .cmp svg{width:116px;height:116px}
+.hero strong{display:block;font-size:68px;font-weight:300;line-height:1;letter-spacing:-2px}
+.hero .ht>span{display:block;font-size:15px;margin-top:4px}
+.hero small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 .badge{position:absolute;left:-6px;top:-6px;width:34px;height:34px;display:flex;align-items:center;justify-content:center}
 .hero .cmp .badge svg{width:32px;height:32px;fill:none;stroke:var(--mut);stroke-width:1.3;stroke-linejoin:round}
 .hero .badge.pl1 svg{fill:rgba(229,36,59,.25);stroke:#e5243b}
 .hero .badge.pl2 svg{fill:#e5243b;stroke:#b3121f}
-.plt{display:flex;gap:6px;align-items:center;margin:8px 0 0;font-size:14px;font-weight:600}.plt.pl0{color:var(--mut);font-weight:400}.plt.pl0 svg{opacity:.5}
+.plt{display:flex;gap:6px;align-items:center;margin:4px 0 0;font-size:12.5px;line-height:1.25;font-weight:600}.plt.pl0{color:var(--mut);font-weight:400}.plt.pl0 svg{opacity:.5}
 .sky{color:var(--ink)}.sky-sun,.sky-part{color:light-dark(#c77700,#f6d743)}.sky-rain{color:light-dark(#2f6fd6,#8fd3ff)}.sky-cloud{color:var(--mut)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .flag{display:inline-block;background:var(--pink);color:#fff;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600}
@@ -471,7 +471,7 @@ function heroTemp(i){
 function renderHero(i){
   const p=planes(i),h=heroTemp(i);
   $('hero').innerHTML=`<div class="ht"><strong>${esc(String(h.t))}°</strong><span>${esc(h.sub)}</span>${h.src?`<small>${esc(h.src)}</small>`:''}
-  ${nearSyd?`<p class="plt pl${p||0}">${PLANE} ${['No landings over Simmons St now','Landings over Simmons St possible','Planes landing over Simmons St now'][p]}</p>`:''}</div>
+  ${nearSyd?`<p class="plt pl${p||0}">${PLANE} ${['No landings over Simmons St','Landings over Simmons St possible','Landing over Simmons St now'][p]}</p>`:''}</div>
   <div class="cmp">${compassSvg(data.di[i],col(data.sp[i]),Math.round(cv(data.sp[i])))}${nearSyd?`<span class="badge pl${p}" role="img" aria-label="${['No planes landing over Simmons St','Planes may land over Simmons St (light winds)','Planes landing over Simmons St'][p]}">${PLANE.replace('fill="currentColor"','')}</span>`:''}</div>`;
 }
 function renderNow(){
