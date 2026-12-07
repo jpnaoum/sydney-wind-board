@@ -135,7 +135,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
       <div class="radar" id="radar" role="img" aria-label="Rain radar map, last hour"></div>
       <div class="row"><button id="rPlay">Pause</button><button data-z="10">64 km</button><button data-z="9" aria-pressed="true">128 km</button><button data-z="8">256 km</button><span class="note" id="rtime"></span></div>
       <p class="note" id="rmsg">Loading radar…</p>
-      <p class="note">Radar: <a href="https://www.rainviewer.com/">RainViewer</a>. Map © OpenStreetMap, © CARTO. <a href="https://www.bom.gov.au/products/IDR713.loop.shtml">Full BOM radar</a>.</p>
+      <p class="note">Radar: <a href="https://www.rainviewer.com/">RainViewer</a>. Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. <a href="https://www.bom.gov.au/products/IDR713.loop.shtml">Full BOM radar</a>.</p>
     </div>
     <div class="panel chart" id="synPanel">
         <h2>Synoptic chart (BOM pressure analysis)</h2>
@@ -525,7 +525,7 @@ function radar(){
   const z=+(st.rz||9);
   document.querySelectorAll('[data-z]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.z===z));
   if(!rMap){rMap=L.map('radar',{zoomControl:false,attributionControl:false,dragging:true,scrollWheelZoom:false});
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:12}).addTo(rMap);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12}).addTo(rMap);
     L.circleMarker([curLat,curLon],{radius:5,color:'#ff5c8a',weight:2,fillOpacity:1}).addTo(rMap).bindTooltip('You');}
   rMap.setView([curLat,curLon],z);
   const key=curLat.toFixed(2)+curLon.toFixed(2);if(rLoaded===key&&rLayers.length)return;rLoaded=key;
