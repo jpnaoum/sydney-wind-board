@@ -178,9 +178,9 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
         <p class="note" id="synmsg"></p>
       </div>
     <div class="panel">
-      <h2 id="todayh">Wind today</h2>
-      <div class="fig short"><svg id="sToday" role="img" aria-label="Today's wind speed and gusts"></svg></div>
-      <div class="legend lg"></div>
+      <h2 id="todayh">Wind and tide today</h2>
+      <div class="fig short"><svg id="sToday" role="img" aria-label="Today's tide height with hourly wind arrows"></svg></div>
+      <p class="note">Arrows show where the wind blows to, one per hour. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 25 kn. Blue shading is the tide (right scale, metres above or below mean sea level).</p>
     </div>
     <div class="srcwrap">
       <div class="panel">
@@ -486,6 +486,33 @@ function renderNow(){
   $('now').innerHTML=cells.map(([a,b])=>`<div><small>${esc(b)}</small><strong>${esc(a)}</strong></div>`).join('');
 }
 
+// Today: tide curve (right axis, m) with one wind arrow per hour placed at its speed (left axis); red above 25 kn
+function drawTideWind(s,i0,i1){
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!data)return;
+  const pl=34,pr=36,pt=26,pb=24,n=i1-i0,iw=W-pl-pr,ih=H-pt-pb;if(n<2)return;
+  const T=data.t.slice(i0,i1),SP=data.sp.slice(i0,i1),DI=data.di.slice(i0,i1),SL=(data.sl||[]).slice(i0,i1);
+  const x=i=>pl+(i+.5)/n*iw,top=Math.max(30,Math.ceil(Math.max(...SP)/10)*10+5),y=v=>pt+ih-(v/top)*ih;
+  const tv=SL.filter(v=>v!=null),hasT=tv.length>2,tmax=hasT?Math.max(1,Math.ceil(Math.max(...tv.map(Math.abs))*2)/2):1,ty=v=>pt+ih/2-(v/tmax)*(ih/2);
+  let o='';
+  for(let v=0;v<=top;v+=10)o+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${Math.round(cv(v))}</text>`;
+  o+=`<text x="${pl-6}" y="${pt-14}" text-anchor="end" font-size="10" fill="var(--mut)">${U()}</text>`;
+  if(hasT){
+    let d='';SL.forEach((v,i)=>{if(v==null)return;d+=(d?'L':'M')+x(i).toFixed(1)+','+ty(v).toFixed(1)});
+    const fi=SL.findIndex(v=>v!=null),li=SL.length-1-[...SL].reverse().findIndex(v=>v!=null);
+    o+=`<path d="${d}L${x(li)},${pt+ih}L${x(fi)},${pt+ih}Z" fill="#3b8fd9" opacity=".16"/><path d="${d}" fill="none" stroke="#3b8fd9" stroke-width="2"/>`;
+    for(const v of [-tmax,0,tmax])o+=`<text x="${W-pr+5}" y="${ty(v)+4}" font-size="11" fill="#3b8fd9">${v>0?'+':v<0?'−':''}${Math.abs(v)}</text>`;
+    o+=`<text x="${W-pr+5}" y="${pt-14}" font-size="10" fill="#3b8fd9">tide m</text>`;
+    // label highs and lows
+    for(const e of tides(data.t.map((_,k)=>k).filter(k=>k>=i0&&k<i1))){const fx=pl+((e.t-T[0])/36e5+.5)/n*iw;
+      o+=`<text x="${Math.min(W-pr-34,Math.max(pl+34,fx))}" y="${e.hi?ty(e.h)-6:ty(e.h)+14}" text-anchor="middle" font-size="10" font-weight="600" fill="#1d6fb8">${e.hi?'High':'Low'} ${tfmt(e.t)}</text>`}
+  }
+  const ni=nowIdx()-i0;if(ni>=0&&ni<n)o+=`<line x1="${x(ni)}" x2="${x(ni)}" y1="${pt}" y2="${pt+ih}" stroke="#ff5c8a" stroke-width="1.5"/>`;
+  const as=Math.min(24,Math.max(16,iw/n*1.4));
+  SP.forEach((v,i)=>{const c=v>25?'#e5243b':'var(--ink)';
+    o+=`<g transform="translate(${x(i).toFixed(1)},${y(v).toFixed(1)}) rotate(${DI[i]+180})"><path d="M0,${-as/2} L${as*.3},${as/2} L0,${as*.28} L${-as*.3},${as/2}Z" fill="${c}"><title>${hm(T[i])}: ${dname(DI[i])} ${Math.round(cv(v))} ${U()}</title></path></g>`});
+  T.forEach((d,i)=>{const h=d.getHours();if(h%3===0)o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</text>`});
+  s.innerHTML=o;
+}
 function drawWind(s,i0,i1,step){
   const W=s.clientWidth,H=s.clientHeight;if(!W||!data)return;
   const pl=36,pr=8,pt=34,pb=26,n=i1-i0,iw=W-pl-pr,ih=H-pt-pb,SP=data.sp.slice(i0,i1),GU=data.gu.slice(i0,i1),DI=data.di.slice(i0,i1),T=data.t.slice(i0,i1);
@@ -572,7 +599,7 @@ function dayCards(el,list){
 function render(){
   if(!data)return;
   const ni=nowIdx(),t0=days[0]?days[0].ix[0]:0,t1=days[0]?days[0].ix.at(-1)+1:24;
-  if(view==='today'){alerts();renderNow();drawWind($('sToday'),t0,t1,1);grid($('tToday'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<ni+24),true)}
+  if(view==='today'){alerts();renderNow();drawTideWind($('sToday'),t0,t1);grid($('tToday'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<ni+24),true)}
   if(view==='week'){const e=Math.min(data.t.length,t0+168);weekRows($('dWeek'),days.slice(0,7));drawWind($('sWeek'),t0,e,3);grid($('tWeek'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<e&&data.t[i].getHours()%3===0))}
   if(view==='long'){moonList();drawLong();dayCards($('dLong'),days.slice(7))}
 }
