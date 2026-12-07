@@ -69,13 +69,14 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel)}
 .days.rows{grid-template-columns:1fr;gap:6px}
-.drow{display:grid;grid-template-columns:50px 74px minmax(0,1fr) 40px 20px;align-items:center;gap:7px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--panel);font-size:14px}
+.drow{display:grid;grid-template-columns:44px 30px 68px minmax(0,1fr) 38px 20px;align-items:center;gap:6px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--panel);font-size:14px}
 .drow b{font-size:15px;line-height:1.15}.drow b small{display:block;font-weight:400;color:var(--mut);font-size:12px}
-.drow .tt{display:flex;gap:4px}.drow .tt span{width:34px;text-align:center;padding:4px 0;border-radius:7px;font-weight:800;color:#0a2540}
+.drow .tt{display:flex;gap:4px}.drow .tt span{width:32px;text-align:center;padding:4px 0;border-radius:7px;font-weight:800;color:#0a2540}
 .drow .pill{justify-self:start;max-width:100%;white-space:nowrap;font-size:13px;padding:4px 7px}
 .drow .rn{text-align:right;color:var(--mut);line-height:1.15}.drow .rn small{display:block;font-size:11px}
 .drow .ic{display:flex;flex-direction:column;align-items:center;gap:2px}.drow .ic svg{display:block}
 .drow .ic .pl2{color:#e5243b}
+.drow .wx svg{display:block;width:30px;height:30px}
 .drow .tide{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 4px;font-size:11.5px;letter-spacing:-.1px;border-top:1px dashed var(--line);padding-top:5px;margin-top:1px;white-space:nowrap}
 .drow .tide .tl{color:var(--mut);width:43px}.drow .tide .hi{color:#1d6fb8;font-weight:600}.drow .tide .lo{color:var(--mut)}.drow .tide small{font-size:11px;font-weight:400}
 #tToday td.tp,#tWeek td.tp,.drow .tt span{box-shadow:inset 0 0 0 1.5px #111}
@@ -577,10 +578,27 @@ function tides(ix){
   return out;
 }
 const tfmt=d=>d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}).replace(' ','');
+// Day weather symbol (filled, coloured): storm > rain > cloudy > partly cloudy > sunny, from daytime hours
+const WX={
+ sun:'<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#f7891f" stroke-width="2.4" stroke-linecap="round"><path d="M16 2.5v3.5M16 26v3.5M2.5 16h3.5M26 16h3.5M6.5 6.5l2.5 2.5M23 23l2.5 2.5M6.5 25.5L9 23M23 9l2.5-2.5"/></g><circle cx="16" cy="16" r="7" fill="#f7891f"/></svg>',
+ part:'<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#f7891f" stroke-width="2.2" stroke-linecap="round"><path d="M13 2v3M3 12h3M5.5 4.5l2 2M20.5 4.5l-2 2"/></g><circle cx="13" cy="12.5" r="6.2" fill="#f7891f"/><path d="M11 27h14a4.6 4.6 0 0 0-.5-9.2A6.4 6.4 0 0 0 12.4 19 4 4 0 0 0 11 27z" fill="#cfe6fb" stroke="#7fb3e0" stroke-width="1.2"/></svg>',
+ cloud:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 25h17a5.5 5.5 0 0 0-.6-11A7.7 7.7 0 0 0 9.6 15.5 4.8 4.8 0 0 0 8 25z" fill="#cfe6fb" stroke="#7fb3e0" stroke-width="1.3"/></svg>',
+ rain:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 19h17a5 5 0 0 0-.6-10A7 7 0 0 0 9.5 10.4 4.4 4.4 0 0 0 7 19z" fill="#4a7fb5"/><g stroke="#3b8fd9" stroke-width="2.2" stroke-linecap="round"><path d="M10 22.5l-1.5 4M16 22.5l-1.5 4M22 22.5l-1.5 4"/></g></svg>',
+ storm:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18h17a5 5 0 0 0-.6-10A7 7 0 0 0 9.5 9.4 4.4 4.4 0 0 0 7 18z" fill="#1f3f66"/><path d="M17 17.5l-4.5 7h4l-2 6.5 7-9h-4.2l2.2-4.5z" fill="#f6d743" stroke="#c9a400" stroke-width=".6" stroke-linejoin="round"/></svg>'};
+const WXN={sun:'Sunny',part:'Partly cloudy',cloud:'Cloudy',rain:'Rain',storm:'Storms'};
+function dayWx(ix){
+  const dh=ix.filter(i=>{const h=data.t[i].getHours();return h>=7&&h<=19});const hrs=dh.length?dh:ix;const wc=data.wc||[];
+  if(hrs.some(i=>(wc[i]??0)>=95))return 'storm';
+  const wet=hrs.filter(i=>((wc[i]??0)>=51&&(wc[i]??0)<=82)||(data.pr[i]??0)>=50).length;
+  if(wet>=3)return 'rain';
+  const c=hrs.map(i=>wc[i]??0),avg=c.reduce((a,v)=>a+(v<=1?0:v===2?1:2),0)/c.length;
+  return avg<0.5?'sun':avg<1.4?'part':'cloud';
+}
 function weekRows(el,list){
   el.classList.add('rows');
   el.innerHTML=list.map(d=>{const dt=new Date(d.d),mp=moonP(new Date(d.d).setHours(21)),n=nearSyd?d.ix.filter(i=>planes(i)===2).length:0,tc=v=>`background:${tcol(v)}${v>=32?';color:#fff':''}`;
     return `<div class="drow"><b>${esc(fmtD(d.d,{weekday:'short'}))}<small>${esc(fmtD(d.d,{day:'numeric',month:'short'}))}</small></b>
+    ${(k=>`<span class="wx" title="${WXN[k]}" role="img" aria-label="${WXN[k]}">${WX[k]}</span>`)(dayWx(d.ix))}
     <div class="tt"><span style="${tc(d.hi)}" title="High">${Math.round(d.hi)}</span><span style="${tc(d.lo)}" title="Low">${Math.round(d.lo)}</span></div>
     <span class="pill w" style="background:${col(d.ws)}">${arrow(d.dir,14)} ${dname(d.dir)} ${Math.round(cv(d.ws))}–${Math.round(cv(d.wg))}</span>
     <div class="rn">${d.pr}%${d.rn>=0.2?`<small>${d.rn.toFixed(1)} mm</small>`:''}</div>
