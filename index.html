@@ -532,7 +532,7 @@ function grid(tb,idx,hourly){
     row('Time',i=>`<td>${data.t[i].toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</td>`)+
     row('Sky',i=>{const k=skyOf(i);return k?`<td class="sky sky-${k[0]}" title="${k[1]}">${SKY[k[0]]}<span class="vh">${k[1]}</span></td>`:'<td>–</td>'})+
     row('Temp °C',i=>`<td class="w tp" style="background:${tcol(data.te[i])}${data.te[i]>=32?';color:#fff':''}">${Math.round(data.te[i])}</td>`)+
-    row('Direction',i=>`<td title="${dname(data.di[i])}">${arrow(data.di[i])}<br><small>${dname(data.di[i])}</small></td>`)+
+    row('Direction',i=>`<td title="${dname(data.di[i])}">${arrow(data.di[i],28)}<br><small>${dname(data.di[i])}</small></td>`)+
     row(`Wind ${U()}`,i=>`<td class="w" style="background:${col(data.sp[i])}">${Math.round(cv(data.sp[i]))}</td>`)+
     row(`Gust ${U()}`,i=>`<td class="w" style="background:${col(data.gu[i])}">${Math.round(cv(data.gu[i]))}</td>`)+
     row('Rain %',i=>`<td>${data.pr[i]??'–'}</td>`)+
