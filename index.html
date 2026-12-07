@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a2540">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Weather">
+<title>Sydney Wind Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a sailor's pre-launch check: fast, exact, no fluff.
+   IDEA: a harbourmaster's wind board: coloured strength grid under a tide-chart style trace.
+   PICTURE: big wind trace with gust band and direction arrows, coloured by strength.
+   COLOUR and TYPE: deep sea ground, sky ink, a meteorological wind-strength ramp; Hanken Grotesk.
+   LAYOUT: header with tabs; each tab leads with its chart, then detail, then sources. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fa,#0a2540);--panel:light-dark(#ffffff,#0f2f52);--ink:light-dark(#0a2540,#eaf4ff);--mut:light-dark(#4d6680,#8fb4d6);--line:light-dark(#d6e1ec,#1f4670);--pink:#ff5c8a;--head:#0a2540}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--head);color:#eaf4ff;padding-bottom:0}
+.top{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between}
+h1{font-weight:300;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0;text-wrap:balance}
+h1 b{font-weight:700}
+h2{font-size:20px;margin:0 0 10px;font-weight:700}
+.sub{color:#8fb4d6;margin:6px 0 0;font-size:15px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid #2b5a88;background:#0f2f52;color:#eaf4ff;padding:0 12px;cursor:pointer}
+button[aria-pressed=true]{background:#8fd3ff;color:#0a2540;border-color:#8fd3ff;font-weight:600}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+nav.tabs{display:flex;gap:4px;margin-top:22px;overflow-x:auto}
+nav.tabs a{flex:none;text-decoration:none;color:#8fb4d6;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:600;min-height:44px}
+nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden;margin-bottom:20px;border:1px solid var(--line)}
+.now div{background:var(--panel);padding:12px 16px}
+.now small,.card small{display:block;color:var(--mut);font-size:13px}
+.now strong{font-size:clamp(24px,3vw,32px);font-weight:600;white-space:nowrap}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:20px}
+.fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.short{min-height:260px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mut);margin-top:8px;align-items:center}
+.legend i{display:inline-block;width:26px;height:12px;border-radius:3px;vertical-align:-1px}
+.grid{overflow-x:auto;position:relative}
+.grid table{border-collapse:separate;border-spacing:2px;font-size:14px}
+.grid th,.grid td{min-width:44px;text-align:center;padding:4px 2px;white-space:nowrap;border-radius:5px}
+.grid th.rh{position:sticky;left:0;background:var(--panel);text-align:left;padding-right:10px;color:var(--mut);font-weight:400;min-width:90px;z-index:1}
+.grid .day{font-weight:700;text-align:left}
+.w{color:#0a2540;font-weight:700}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel)}
+.card b{font-size:17px}
+.card .t{font-size:26px;font-weight:600;white-space:nowrap}
+.card .t span{color:var(--mut);font-size:18px;font-weight:400}
+.pill{display:inline-flex;gap:4px;align-items:center;border-radius:6px;padding:2px 8px;margin-top:6px;font-size:14px}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.chart img{width:100%;border-radius:10px;background:#fff;display:block;min-height:120px}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.row button{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.note{font-size:13px;color:var(--mut)}
+.alerts{display:grid;gap:8px;margin-bottom:16px}
+.al{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px;background:var(--panel);border:1px solid var(--line)}
+.al.warn{background:light-dark(#fff4e5,#3a2a12);border-color:#f59e3b}
+.al.rain{background:light-dark(#e8f3ff,#123a5c);border-color:#3b8fd9}
+.al svg{flex:none;margin-top:2px}.al b{display:block;font-size:17px}.al span{font-size:15px;color:var(--mut)}
+.moons{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.moons div{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px}
+.moons b{display:block;font-size:15px}.moons small{color:var(--mut);font-size:13px}
+.moon{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:var(--mut)}
+.rts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rt{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column}
+.rt b{font-size:14px;color:var(--mut);font-weight:600}.rt .big{font-size:30px;font-weight:600;line-height:1.1}.rt span{font-size:14px}.rt em{font-style:normal;font-weight:700;margin-top:4px}
+.pl2{color:light-dark(#c2336b,#ff8fb3)}.pl1{color:var(--mut);opacity:.6}
+.hero{display:flex;gap:20px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.hero>div:last-child{flex:1 1 150px}
+.hero .cmp{position:relative;width:150px;height:150px;flex:none}
+.hero strong{display:block;font-size:52px;font-weight:300;line-height:1}.hero strong span{font-size:20px;color:var(--mut)}
+.hero small{display:block;color:var(--mut);font-size:14px}
+.badge{position:absolute;right:-4px;top:-4px;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ff5c8a;color:#fff;box-shadow:0 0 0 3px var(--bg)}
+.badge.pl1{background:var(--line);color:var(--ink)}.badge svg{width:20px;height:20px}
+.plt{display:flex;gap:6px;align-items:center;margin:8px 0 0;font-size:14px;font-weight:600}.plt.pl0{color:var(--mut);font-weight:400}.plt.pl0 svg{opacity:.5}
+.sky{color:var(--ink)}.sky-sun,.sky-part{color:light-dark(#c77700,#f6d743)}.sky-rain{color:light-dark(#2f6fd6,#8fd3ff)}.sky-cloud{color:var(--mut)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.flag{display:inline-block;background:var(--pink);color:#fff;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600}
+a{color:inherit}
+ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1><b id="place">Sydney Harbour</b> weather</h1>
+      <p class="sub" id="status">Loading forecast…</p>
+    </div>
+    <div class="ctl">
+      <select id="loc" aria-label="Location"></select>
+      <select id="model" aria-label="Forecast model">
+        <option value="ecmwf_ifs025">ECMWF</option>
+        <option value="gfs_seamless">GFS (NOAA)</option>
+        <option value="best_match">Best match</option>
+      </select>
+      <button id="kn" aria-pressed="true">knots</button>
+      <button id="kmh" aria-pressed="false">km/h</button>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Views">
+    <a href="#today" data-v="today">Today</a>
+    <a href="#week" data-v="week">Next 7 days</a>
+    <a href="#long" data-v="long">Long term</a>
+  </nav>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <section id="v-today">
+    <div id="alerts" class="alerts" aria-live="polite"></div>
+    <div class="hero" id="hero"></div>
+    <div class="now" id="now"></div>
+    <div class="panel"><h2>Hour by hour</h2><div class="grid"><table id="tToday"></table></div></div>
+    <div class="panel">
+      <h2 id="todayh">Wind today</h2>
+      <div class="fig short"><svg id="sToday" role="img" aria-label="Today's wind speed and gusts"></svg></div>
+      <div class="legend lg"></div>
+    </div>
+    <div class="two">
+      <div class="panel chart" id="synPanel">
+        <h2>Synoptic chart (BOM pressure analysis)</h2>
+        <img id="syn" alt="Bureau of Meteorology mean sea-level pressure analysis chart">
+        <div class="row"><button id="prev">Earlier</button><button id="next">Later</button><span class="note" id="syntime"></span></div>
+        <p class="note" id="synmsg"></p>
+      </div>
+      <div class="panel">
+        <h2>Sources</h2>
+        <ul class="src">
+          <li>Current temperature: <a href="https://www.bom.gov.au/products/IDN60901/IDN60901.94768.shtml">BOM station observations</a></li>
+          <li>Synoptic chart: <a href="https://www.bom.gov.au/australia/charts/synoptic_col.shtml">BOM colour MSLP analysis</a></li>
+          <li>Wind, temperature, rain: <a href="https://open-meteo.com/">Open-Meteo</a> (ECMWF / NOAA GFS)</li>
+          <li>Waves: <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a></li>
+          <li>Overseas: Open-Meteo picks the best local national model, such as NOAA in the US or DWD in Europe</li>
+        </ul>
+        <p class="note">Data © Commonwealth of Australia, Bureau of Meteorology; Open-Meteo under CC BY 4.0. Personal, non-commercial use. Check official BOM warnings before going out.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-week" hidden>
+    <div class="days" id="dWeek" style="margin-bottom:20px"></div>
+    <div class="panel">
+      <h2>Wind, next 7 days</h2>
+      <div class="fig"><svg id="sWeek" role="img" aria-label="Wind speed and gusts, next 7 days"></svg></div>
+      <div class="legend lg"></div>
+    </div>
+    <div class="panel"><h2>Every 3 hours</h2><div class="grid"><table id="tWeek"></table></div></div>
+  </section>
+
+  <section id="v-long" hidden>
+    <div class="panel">
+      <h2>Temperature and rain, next 16 days</h2>
+      <div class="fig"><svg id="sLong" role="img" aria-label="Daily temperature range and rain, 16 days"></svg></div>
+      <p class="note">Bars show each day's low to high temperature; blue columns show expected rain in mm. Beyond about day 8 a single forecast model is a rough guide only.</p>
+    </div>
+    <div class="days" id="dLong" style="margin-bottom:20px"></div>
+    <div class="panel">
+      <h2>Moon phases</h2>
+      <div class="moons" id="moons"></div>
+      <p class="note">Calculated from the average lunar cycle, so times can be off by up to about half a day. Shown as seen from your hemisphere.</p>
+    </div>
+    <div class="panel" id="outPanel">
+      <h2>BOM long-range outlooks</h2>
+      <p>For weeks to months ahead, the Bureau publishes chance-of-above-median outlooks for rain and temperature.</p>
+      <ul class="src">
+        <li><a href="https://www.bom.gov.au/climate/outlooks/">Climate outlooks: weeks, months and seasons</a></li>
+        <li><a href="https://www.bom.gov.au/climate/enso/">Climate driver update (El Niño, La Niña, Indian Ocean)</a></li>
+      </ul>
+    </div>
+  </section>
+</div></main>
+
+<script>
+{
+const STNS=[ // BOM NSW observation stations (product.WMO), approximate coordinates
+ ['Sydney Observatory Hill','IDN60901.94768',-33.861,151.205],['Sydney Airport','IDN60901.94767',-33.946,151.173],
+ ['Sydney Harbour','IDN60901.95766',-33.84,151.26],['Fort Denison','IDN60901.94769',-33.855,151.226],
+ ['North Head','IDN60901.95768',-33.817,151.299],['Sydney Olympic Park','IDN60901.95765',-33.834,151.072],
+ ['Canterbury','IDN60901.94766',-33.906,151.112],['Bankstown','IDN60901.94765',-33.918,150.987],
+ ['Parramatta','IDN60901.94764',-33.796,151.018],['Terrey Hills','IDN60901.94759',-33.691,151.225],
+ ['Little Bay','IDN60901.94780',-33.98,151.25],['Kurnell','IDN60901.95756',-34.004,151.211],
+ ['Wattamolla','IDN60901.95752',-34.14,151.12],['Lucas Heights','IDN60901.95757',-34.051,150.98],
+ ['Holsworthy','IDN60901.95761',-33.993,150.95],['Horsley Park','IDN60901.94760',-33.851,150.857],
+ ['Badgerys Creek','IDN60901.94752',-33.896,150.729],['Penrith','IDN60901.94763',-33.72,150.68],
+ ['Richmond','IDN60901.95753',-33.6,150.776],['Camden','IDN60901.94755',-34.039,150.689],
+ ['Campbelltown','IDN60901.94757',-34.06,150.774],['Katoomba','IDN60901.94744',-33.71,150.3],
+ ['Mount Boyce','IDN60901.94743',-33.618,150.274],['Bellambi','IDN60901.94749',-34.37,150.93],
+ ['Gosford','IDN60901.94782',-33.436,151.361],['Mangrove Mountain','IDN60901.95774',-33.29,151.21],
+ ['Norah Head','IDN60901.95770',-33.282,151.574],['Cooranbong','IDN60901.95767',-33.094,151.464],
+ ['Newcastle Nobbys','IDN60901.94774',-32.919,151.798],['Williamtown','IDN60901.94776',-32.795,151.836]];
+const km=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return 6371*Math.hypot(x,y)};
+const nearest=(lat,lon)=>{let best=null;for(const s of STNS){const d=km(lat,lon,s[2],s[3]);if(!best||d<best.d)best={n:s[0],id:s[1],d}}return best};
+const LOCS=[
+ {n:'My location',gps:true},
+ {n:'Sydney Harbour',lat:-33.857,lon:151.235},
+ {n:'Manly',lat:-33.797,lon:151.288},
+ {n:'Bondi',lat:-33.891,lon:151.277},
+ {n:'Botany Bay',lat:-33.99,lon:151.2},
+ {n:'Narrabeen',lat:-33.713,lon:151.302},
+ {n:'Pittwater',lat:-33.62,lon:151.29}
+];
+const inAU=(lat,lon)=>lat<-9&&lat>-45&&lon>112&&lon<155;
+let curLat=-33.86,nearSyd=true;
+// Planes over Simmons St, Newtown: arrivals to runway 16 (south flow) come in over Newtown.
+// Guess from airport wind: southerly component -> south flow. Curfew 11pm-6am. Strong westerly -> east-west runway.
+function planes(i){
+  if(!nearSyd||!data)return 0;const h=data.t[i].getHours();if(h>=23||h<6)return 0;
+  const a=data.ap&&data.ap.get(data.t[i].getTime());const d=a?a[0]:data.di[i],sp=a?a[1]:data.sp[i];
+  if(sp>=20&&d>=240&&d<=300)return 0;
+  const along=Math.cos((d-160)*Math.PI/180)*sp; // headwind for runway 16
+  return along>=3?2:along>-2&&sp<6?1:0; // 2 likely, 1 possible (light winds), 0 no
+}
+// line-drawn sky symbols in the compass's drafting style
+const SKY=(()=>{const st='fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"';
+ const sun=(cx,cy,r)=>`<circle cx="${cx}" cy="${cy}" r="${r}"/>`+[0,45,90,135,180,225,270,315].map(a=>{const c=Math.cos(a*Math.PI/180),n=Math.sin(a*Math.PI/180);return `<line x1="${(cx+c*(r+2.5)).toFixed(1)}" y1="${(cy+n*(r+2.5)).toFixed(1)}" x2="${(cx+c*(r+5)).toFixed(1)}" y2="${(cy+n*(r+5)).toFixed(1)}"/>`}).join('');
+ const cloud='<path d="M7 19h10.5a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6-1.2A4 4 0 0 0 7 19z" fill="var(--panel)"/>';
+ const moon=(x,y,s)=>`<path d="M${x+5*s} ${y-6*s}a6 6 0 1 0 ${4*s} ${9*s} 5 5 0 0 1-${4*s}-${9*s}z" transform="translate(${-2*s},0)"/>`;
+ const w=b=>`<svg width="24" height="24" viewBox="0 0 24 24" ${st} aria-hidden="true">${b}</svg>`;
+ return {sun:w(sun(12,12,4)),part:w(sun(9,8,3)+cloud),cloud:w('<path d="M6 18h11a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.5-1.2A4.5 4.5 0 0 0 6 18z"/>'),
+  rain:w('<path d="M7 15h10.5a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6-1.2A4 4 0 0 0 7 15z"/><line x1="8" y1="18" x2="7" y2="21"/><line x1="12" y1="18" x2="11" y2="21"/><line x1="16" y1="18" x2="15" y2="21"/>'),
+  night:w(moon(12,12,1)),npart:w(moon(9,8,.75)+cloud)};})();
+const skyOf=i=>{const c=data.wc?data.wc[i]:null,day=data.dy?data.dy[i]:1;
+  if(c==null)return null;if(c>=51||(data.pr[i]??0)>=60)return ['rain','Rain'];if(c===3||c===45||c===48)return ['cloud','Cloudy'];
+  if(c===2)return day?['part','Partly cloudy']:['npart','Partly cloudy'];return day?['sun','Sunny']:['night','Clear night']};
+const PLANE='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" transform="rotate(200 12 12)"/></svg>';
+
+const SYN=29.530588853,NEW0=Date.UTC(2000,0,6,18,14);
+const moonP=d=>(((d-NEW0)/864e5/SYN)%1+1)%1;
+const MOONN=['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'];
+const moonName=p=>{const q=Math.round(p*4)%4,off=Math.abs(p*4-Math.round(p*4))*SYN/4;return off<=1?MOONN[q*2]:MOONN[Math.floor(p*4)*2+1]};
+function moonSvg(p,r=11){
+  const k=Math.cos(2*Math.PI*p),rx=Math.abs(k)*r,flip=(p>0.5)!==(curLat<0)?-1:1;
+  const lit=`M0,${-r} A${r},${r} 0 0 1 0,${r} A${rx.toFixed(2)},${r} 0 0 ${k>0?0:1} 0,${-r}Z`;
+  return `<svg width="${2*r+2}" height="${2*r+2}" viewBox="${-r-1} ${-r-1} ${2*r+2} ${2*r+2}" role="img" aria-label="${moonName(p)}"><circle r="${r}" fill="#24456b" stroke="#8fb4d6" stroke-width=".6"/><path d="${lit}" fill="#f3ecd2" transform="scale(${flip},1)"/></svg>`;
+}
+function moonList(){
+  const now=Date.now(),n0=Math.floor((now-NEW0)/864e5/SYN),out=[];
+  for(let n=n0;out.length<8;n+=0.25){const t=NEW0+n*SYN*864e5;if(t>now-864e5)out.push({t:new Date(t),p:((n%1)+1)%1})}
+  $('moons').innerHTML=out.map(m=>`<div>${moonSvg(m.p,14)}<span><b>${esc(moonName(m.p))}</b><small>${esc(fmtD(m.t,{weekday:'short',day:'numeric',month:'short'}))}</small></span></div>`).join('');
+}
+const getPos=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('none'));navigator.geolocation.getCurrentPosition(p=>ok(p.coords),no,{enableHighAccuracy:false,timeout:10000,maximumAge:600000})});
+const RAMP=[[0,'#bfe3fb'],[5,'#8fd3ff'],[10,'#6fdcb0'],[15,'#c3e65a'],[20,'#f6d743'],[25,'#f59e3b'],[30,'#ec5b3a'],[35,'#d23a78'],[40,'#9b4fd0']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let st={loc:store.get('loc2',0),model:store.get('model','ecmwf_ifs025'),unit:store.get('unit','kn')};
+let data=null,days=[],sample=false,view='today';
+const col=k=>{let c=RAMP[0][1];for(const [v,h] of RAMP)if(k>=v)c=h;return c};
+const TRAMP=[[-99,'#5b8def'],[8,'#7fb2f0'],[12,'#a5d8ff'],[16,'#bfe8c9'],[20,'#ffe08a'],[24,'#ffb057'],[28,'#ff7a45'],[32,'#e8464b'],[36,'#b02a5b']];
+const tcol=t=>{let c=TRAMP[0][1];for(const [v,h] of TRAMP)if(t>=v)c=h;return c};
+const cv=k=>st.unit==='kn'?k:k*1.852;
+const U=()=>st.unit==='kn'?'kn':'km/h';
+const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const dname=d=>DIRS[Math.round(d/22.5)%16];
+const arrow=(d,s=16)=>`<svg width="${s}" height="${s}" viewBox="-8 -8 16 16"><g transform="rotate(${d+180})"><path d="M0,-7 L4.5,5 L0,2.5 L-4.5,5Z" fill="currentColor"/></g></svg>`;
+const dkey=d=>`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+const fmtD=(d,o)=>d.toLocaleDateString('en-AU',o);
+
+$('loc').innerHTML=LOCS.map((l,i)=>`<option value="${i}">${esc(l.n)}</option>`).join('');
+$('loc').value=st.loc;$('model').value=st.model;
+for(const e of document.querySelectorAll('.lg'))e.innerHTML='Wind strength (kn): '+RAMP.map(([v,c])=>`<span><i style="background:${c}"></i> ${v}+</span>`).join('');
+
+function sampleData(){
+  const o={t:[],sp:[],gu:[],di:[],te:[],pr:[],rn:[],wv:[]};
+  const d0=new Date();d0.setHours(0,0,0,0);
+  for(let h=0;h<384;h++){
+    const d=new Date(d0.getTime()+h*3600e3),hr=d.getHours(),day=Math.floor(h/24);
+    const sb=Math.max(0,Math.sin((hr-10)/9*Math.PI));
+    let s=4+sb*13+(day%3)*1.5,dir=sb>.3?50:280;const ch=(day===2&&hr>=15)||(day===3&&hr<12)||day===10;
+    if(ch){s=24+4*Math.sin(h/3);dir=190}
+    const wet=ch||(day>=11&&day<=12);
+    o.t.push(d);o.sp.push(+s.toFixed(1));o.gu.push(+(s*1.4).toFixed(1));o.di.push(dir);
+    o.te.push(+(20+6*Math.sin((hr-9)/24*2*Math.PI)+2*Math.sin(day/2.5)-(ch?4:0)).toFixed(1));
+    o.pr.push(wet?60:5);o.rn.push(wet&&hr%3===0?0.8:0);o.wv.push(day<7?+(1+(ch?1.2:0)+.2*Math.sin(h/5)).toFixed(1):null);
+  }
+  o.wc=o.t.map((d,i)=>o.pr[i]>=50?61:[0,1,2,3][(d.getDate()+Math.floor(d.getHours()/4))%4]);o.dy=o.t.map(d=>d.getHours()>=6&&d.getHours()<20?1:0);
+  o.cur=null;return o;
+}
+
+function makeDays(){
+  const m=new Map();
+  data.t.forEach((d,i)=>{const k=dkey(d);if(!m.has(k))m.set(k,{d,ix:[]});m.get(k).ix.push(i)});
+  days=[...m.values()].filter(x=>x.ix.length>=20).map(({d,ix})=>{
+    const v=a=>ix.map(i=>data[a][i]).filter(x=>x!=null);
+    let ux=0,uy=0;ix.forEach(i=>{const r=data.di[i]*Math.PI/180;ux+=Math.sin(r)*data.sp[i];uy+=Math.cos(r)*data.sp[i]});
+    const day=ix.filter(i=>{const h=data.t[i].getHours();return h>=9&&h<=18});
+    return {d,ix,hi:Math.max(...v('te')),lo:Math.min(...v('te')),ws:Math.max(...v('sp')),wg:Math.max(...v('gu')),
+      dir:(Math.atan2(ux,uy)*180/Math.PI+360)%360,pr:Math.max(0,...v('pr')),rn:v('rn').reduce((a,b)=>a+b,0),
+      aft:day.length?Math.max(...day.map(i=>data.sp[i])):0};
+  });
+}
+
+async function load(){
+  let L=LOCS[st.loc]||LOCS[1],gpsMsg='';
+  if(L.gps){
+    $('place').textContent='My location';$('status').textContent='Finding your location…';
+    try{const c=await getPos();L={n:'My location',lat:+c.latitude.toFixed(3),lon:+c.longitude.toFixed(3)}}
+    catch(e){L=LOCS[1];gpsMsg='Location not available here (permission denied or unsupported), showing Sydney Harbour. '}
+  }
+  curLat=L.lat;const au=inAU(L.lat,L.lon),ns=nearest(L.lat,L.lon);L.st=au&&ns.d<60?ns.id:null;
+  if(L.gps!==true&&L.n==='My location')L.n=au?'My location':`My location (${L.lat.toFixed(2)}, ${L.lon.toFixed(2)})`;
+  $('synPanel').hidden=!au;$('outPanel').hidden=!au;
+  const model=au?st.model:'best_match';nearSyd=au&&km(L.lat,L.lon,-33.897,151.179)<60;if(!au)gpsMsg+='Outside Australia: using the best local forecast model worldwide. ';
+  $('place').textContent=L.n;$('status').textContent=gpsMsg+'Loading forecast…';
+  const q=`latitude=${L.lat}&longitude=${L.lon}&timezone=auto`;
+  try{
+    const [f,ap,m]=await Promise.all([
+      fetch(`https://api.open-meteo.com/v1/forecast?${q}&forecast_days=16&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,weather_code,is_day&wind_speed_unit=kn&current=temperature_2m,apparent_temperature,relative_humidity_2m&models=${model}`).then(r=>{if(!r.ok)throw 0;return r.json()}),
+      nearSyd?fetch(`https://api.open-meteo.com/v1/forecast?latitude=-33.946&longitude=151.177&timezone=Australia%2FSydney&forecast_days=16&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&models=${model}`).then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null),
+      fetch(`https://marine-api.open-meteo.com/v1/marine?${q}&forecast_days=7&hourly=wave_height`).then(r=>r.ok?r.json():null).catch(()=>null)
+    ]);
+    const H=f.hourly,wm=new Map();
+    if(m&&m.hourly)m.hourly.time.forEach((s,i)=>wm.set(s,m.hourly.wave_height[i]));
+    const ok=H.time.map((_,i)=>H.temperature_2m[i]!=null&&H.wind_speed_10m[i]!=null);
+    const pick=a=>a.filter((_,i)=>ok[i]);
+    data={t:pick(H.time).map(s=>new Date(s)),sp:pick(H.wind_speed_10m),gu:pick(H.wind_gusts_10m.map((g,i)=>g??H.wind_speed_10m[i])),di:pick(H.wind_direction_10m),te:pick(H.temperature_2m),pr:pick(H.precipitation_probability),rn:pick(H.precipitation),wc:pick(H.weather_code),dy:pick(H.is_day),wv:pick(H.time.map(s=>wm.get(s)??null)),cur:null,fc:f.current||null};
+    data.ap=new Map();if(ap&&ap.hourly)ap.hourly.time.forEach((t,i)=>data.ap.set(new Date(t).getTime(),[ap.hourly.wind_direction_10m[i],ap.hourly.wind_speed_10m[i]]));
+    sample=false;
+    $('status').textContent=gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:'No BOM station nearby; using forecast temperature. ')+'Forecast updated '+new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});
+  }catch(e){
+    data=sampleData();sample=true;
+    $('status').innerHTML='<span class="flag">Sample data</span> '+esc(gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:''))+'Can\'t reach the forecast service right now (offline?), showing sample data.';
+  }
+  makeDays();render();if(L.st)loadObs(L.st);
+}
+
+async function loadObs(id){
+  try{
+    const p=id.split('.')[0];
+    const j=await fetch(`https://www.bom.gov.au/fwo/${p}/${id}.json`).then(r=>r.json());
+    const o=j.observations.data[0];
+    data.cur={temp:o.air_temp,feels:o.apparent_t,hum:o.rel_hum,press:o.press_msl,name:o.name,time:o.local_date_time};
+  }catch(e){}
+  renderNow();
+}
+
+function nowIdx(){const n=Date.now();const i=data.t.findIndex(d=>d.getTime()>n);return i<0?0:Math.max(0,i-1)}
+
+const IC={
+ rain:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3b8fd9" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v7a2 2 0 0 0 4 0"/></svg>',
+ cold:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f59e3b" stroke-width="2" aria-hidden="true"><path d="M8 3l-5 4 3 3 2-1v12h8V9l2 1 3-3-5-4a4 4 0 0 1-8 0z"/></svg>',
+ wind:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f59e3b" stroke-width="2" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></svg>',
+ ok:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6fdcb0" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>'};
+const hm=d=>d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','');
+const ROUTINE=[{n:'Out after 10 pm',h:22,m:0},{n:'Gym at 5:30 am',h:5,m:30}];
+function at(t){ // interpolate hourly values at time t
+  const i=data.t.findIndex(d=>d>t);if(i<1)return null;const a=i-1,f=(t-data.t[a])/(data.t[i]-data.t[a]),l=k=>data[k][a]==null?null:data[k][a]+(data[k][i]-data[k][a])*f;
+  return {te:l('te'),sp:l('sp'),gu:l('gu'),pr:Math.max(data.pr[a]??0,data.pr[i]??0),di:data.di[f<.5?a:i]};
+}
+function routine(){
+  const now=new Date();
+  return ROUTINE.map(r=>{const t=new Date(now);t.setHours(r.h,r.m,0,0);if(t<=now)t.setDate(t.getDate()+1);const v=at(t);if(!v)return '';
+    const tips=[];if(Math.round(v.te)<19)tips.push('jumper');if(v.pr>=40)tips.push('umbrella');
+    const day=t.getDate()===now.getDate()?'tonight':fmtD(t,{weekday:'short'});
+    return `<div class="rt"><b>${esc(r.n)}</b><span class="big">${Math.round(v.te)}°</span><span>${esc(day)} · rain ${v.pr}% · ${dname(v.di)}\u00a0${Math.round(cv(v.sp))} ${U()}</span><em>${tips.length?'Take a '+tips.join(' and '):'No jumper needed'}</em></div>`}).join('');
+}
+function alerts(){
+  const ni=nowIdx(),now=data.t[ni],end=new Date(now);end.setHours(23,0,0,0);
+  if(end-now<6*3600e3)end.setTime(now.getTime()+12*3600e3);
+  const ix=[];for(let i=ni;i<data.t.length&&data.t[i]<=end;i++)ix.push(i);
+  if(ix.length<2){$('alerts').innerHTML='';return}
+  const out=[],until=end.getDate()===now.getDate()?'tonight':'overnight';
+  const r=ix.find(i=>i>ni&&((data.pr[i]??0)>=50||(data.rn[i]??0)>=0.5));
+  const rainNow=(data.pr[ni]??0)>=50;
+  if(r!=null&&!rainNow){const pk=Math.max(...ix.filter(i=>i>=r).map(i=>data.pr[i]??0));out.push(['rain',IC.rain,'Take an umbrella',`Rain likely from about ${hm(data.t[r])} (${pk}% chance).`])}
+  else if(rainNow)out.push(['rain',IC.rain,'Rain around now',`${data.pr[ni]}% chance this hour. Keep the umbrella handy.`]);
+  // jumper: any time today (day or night) the temperature falls below 19°
+  const cold=ix.find(i=>Math.round(data.te[i])<19);
+  if(cold!=null){const lowI=ix.filter(i=>i>=cold).reduce((a,i)=>data.te[i]<data.te[a]?i:a,cold);
+    out.push(['warn',IC.cold,'Bring a jumper',cold===ni?`It's ${Math.round(data.te[ni])}° now${lowI!==ni?`, down to ${Math.round(data.te[lowI])}° by ${hm(data.t[lowI])}`:''}.`:`Drops below 19° from about ${hm(data.t[cold])}, down to ${Math.round(data.te[lowI])}° by ${hm(data.t[lowI])}.`])}
+  const sth=d=>d>=135&&d<=225,nth=d=>d>=315||d<=90;
+  const ch=ix.find((i,k)=>k>0&&sth(data.di[i])&&!sth(data.di[ix[k-1]])&&data.sp[i]>=12&&ix.slice(0,k).some(j=>nth(data.di[j])));
+  if(ch!=null)out.push(['warn',IC.wind,'Southerly change',`Wind swings southerly around ${hm(data.t[ch])}, gusting ${Math.round(cv(Math.max(...ix.filter(i=>i>=ch).map(i=>data.gu[i]))))}\u00a0${U()}.`]);
+  if(!out.length){const tt=ix.map(i=>data.te[i]);out.push(['',IC.ok,'No surprises today',`Stays dry until ${until}, ${Math.round(Math.min(...tt))}° to ${Math.round(Math.max(...tt))}°.`])}
+  // look ahead 2 more days for a southerly change or a wet day
+  const ahead=[];for(let i=ix.at(-1)+1;i<data.t.length&&data.t[i]-end<48*3600e3;i++)ahead.push(i);
+  const c2=ahead.find((i,k)=>k>0&&sth(data.di[i])&&!sth(data.di[ahead[k-1]])&&data.sp[i]>=15);
+  if(c2!=null){const after=ahead.filter(i=>i>=c2&&i<c2+12),lo2=Math.round(Math.min(...after.map(i=>data.te[i]))),hi2=Math.round(data.te[Math.max(ahead[0],c2-1)]),wet=after.some(i=>(data.pr[i]??0)>=50);
+    out.push(['warn',IC.wind,`Coming up: southerly change ${fmtD(data.t[c2],{weekday:'long'})}`,`Around ${hm(data.t[c2])}. ${hi2}° drops to ${lo2}°${wet?', rain likely':''}. Pack a jumper${wet?' and umbrella':''}.`])}
+  $('alerts').innerHTML=out.map(([c,ic,t,b])=>`<div class="al ${c}">${ic}<div><b>${esc(t)}</b><span>${esc(b)}</span></div></div>`).join('')+`<div class="rts">${routine()}</div>`;
+}
+function compassSvg(d,col,sp){
+  // classic dial (as first designed) with a slim drafting arrow pointing downwind
+  const lab=[['N',0,-46],['E',49,4],['S',0,54],['W',-49,4]].map(([n,x,y])=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="11" fill="var(--mut)">${n}</text>`).join('');
+  return `<svg viewBox="-66 -66 132 132" width="150" height="150" role="img" aria-label="Wind from ${dname(d)} at ${sp} ${U()}">
+  <circle r="60" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/><circle r="44" fill="none" stroke="var(--line)" stroke-dasharray="2 6"/>${lab}
+  <g transform="rotate(${d+180})"><line x1="0" y1="34" x2="0" y2="-30" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M0,-43 L5.5,-28 L0,-31 L-5.5,-28Z" fill="${col}"/><circle cy="37" r="3.2" fill="var(--panel)" stroke="${col}" stroke-width="2"/></g>
+  <rect x="-21" y="-17" width="42" height="44" rx="8" fill="var(--panel)"/>
+  <text y="6" text-anchor="middle" font-size="26" font-weight="700" fill="var(--ink)">${sp}</text><text y="22" text-anchor="middle" font-size="10" fill="var(--mut)">${U()} ${dname(d)}</text></svg>`;
+}
+function renderHero(i){
+  const p=planes(i);
+  $('hero').innerHTML=`<div class="cmp">${compassSvg(data.di[i],col(data.sp[i]),Math.round(cv(data.sp[i])))}${p?`<span class="badge pl${p}" title="${p===2?'Planes landing over Simmons St':'Planes may land over Simmons St (light winds)'}">${PLANE}</span>`:''}</div>
+  <div><small>Wind from</small><strong>${esc(dname(data.di[i]))}</strong><small>Gusts ${Math.round(cv(data.gu[i]))} ${U()}</small>
+  ${nearSyd?`<p class="plt pl${p||0}">${PLANE} ${['No landings over Simmons St now','Landings over Simmons St possible','Planes landing over Simmons St now'][p]}</p>`:''}</div>`;
+}
+function renderNow(){
+  const i=nowIdx(),c=data.cur,f=v=>v==null?'–':v,td=days[0];
+  const cells=[
+    c?[`${f(c.temp)}°`,`Now at ${c.name}, ${c.time}`]:data.fc?[`${f(data.fc.temperature_2m)}°`,'Now (model estimate)']:[`${data.te[i]}°`,sample?'Sample temperature':'Forecast temperature now'],
+    c?[`${f(c.feels)}°`,'Feels like']:data.fc?[`${f(data.fc.apparent_temperature)}°`,'Feels like']:[td?`${Math.round(td.lo)}° – ${Math.round(td.hi)}°`:'–','Today low – high'],
+    [data.wv[i]!=null?`${data.wv[i]} m`:'–','Waves'],
+    [`${data.pr[i]??'–'}%`,'Chance of rain this hour']
+  ];
+  renderHero(i);
+  $('now').innerHTML=cells.map(([a,b])=>`<div><small>${esc(b)}</small><strong>${esc(a)}</strong></div>`).join('');
+}
+
+function drawWind(s,i0,i1,step){
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!data)return;
+  const pl=36,pr=8,pt=34,pb=26,n=i1-i0,iw=W-pl-pr,ih=H-pt-pb,SP=data.sp.slice(i0,i1),GU=data.gu.slice(i0,i1),DI=data.di.slice(i0,i1),T=data.t.slice(i0,i1);
+  if(n<2)return;
+  const mx=Math.max(20,...GU)*1.1,x=i=>pl+i/(n-1)*iw,y=v=>pt+ih-(v/mx)*ih,short=n<=30;
+  let o='';
+  for(let v=0;v<=mx;v+=10)o+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${Math.round(cv(v))}</text>`;
+  T.forEach((d,i)=>{const h=d.getHours();
+    if(short){if(h%3===0&&(W>=520||h%6===0))o+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mut)">${d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</text>`}
+    else if(h===0){o+=`<line x1="${x(i)}" x2="${x(i)}" y1="${pt-6}" y2="${H-pb}" stroke="var(--line)"/>`;if(x(i)+50<W)o+=`<text x="${x(i)+4}" y="${H-8}" font-size="12" fill="var(--mut)">${fmtD(d,W<520?{weekday:'narrow'}:{weekday:'short',day:'numeric'})}</text>`}});
+  o+=`<path d="M${GU.map((v,i)=>`${x(i)},${y(v)}`).join('L')}L${x(n-1)},${y(0)}L${x(0)},${y(0)}Z" fill="var(--mut)" opacity=".18"/>`;
+  for(let i=0;i<n-1;i++)o+=`<line x1="${x(i)}" y1="${y(SP[i])}" x2="${x(i+1)}" y2="${y(SP[i+1])}" stroke="${col(SP[i])}" stroke-width="3.5" stroke-linecap="round"/>`;
+  const st2=W<520?step*2:step,as=W<520?12:14;
+  for(let i=0;i<n;i+=st2)o+=`<g transform="translate(${x(i)-as/2},${pt-16-as/2})" style="color:${col(SP[i])}">${arrow(DI[i],as)}</g>`;
+  const ni=nowIdx()-i0;if(ni>=0&&ni<n)o+=`<line x1="${x(ni)}" x2="${x(ni)}" y1="${pt-4}" y2="${H-pb}" stroke="var(--pink)" stroke-width="2"/><text x="${x(ni)+4}" y="${pt+10}" font-size="12" fill="var(--pink)">now</text>`;
+  o+=`<text x="${pl+4}" y="${H-pb-6}" font-size="12" fill="var(--mut)">${U()}: line = wind, shade = gusts</text>`;
+  s.innerHTML=o;
+}
+
+function drawLong(){
+  const s=$('sLong'),W=s.clientWidth,H=s.clientHeight;if(!W||!days.length)return;
+  const pl=36,pr=36,pt=16,pb=40,n=days.length,cw=(W-pl-pr)/n,ih=H-pt-pb;
+  const lo=Math.floor(Math.min(...days.map(d=>d.lo))/5)*5-5,hi=Math.ceil(Math.max(...days.map(d=>d.hi))/5)*5;
+  const rmax=Math.max(10,...days.map(d=>d.rn));
+  const y=v=>pt+ih-(v-lo)/(hi-lo)*ih,yr=v=>pt+ih-(v/rmax)*ih*.45;
+  let o='';
+  for(let v=lo;v<=hi;v+=5)o+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v}°</text>`;
+  o+=`<text x="${W-pr+4}" y="${yr(rmax)+4}" font-size="12" fill="#3b8fd9">${Math.round(rmax)}mm</text>`;
+  const x8=pl+7*cw;if(n>7)o+=`<rect x="${x8}" y="${pt}" width="${W-pr-x8}" height="${ih}" fill="var(--mut)" opacity=".07"/><text x="${x8+6}" y="${pt+ih-6}" font-size="12" fill="var(--mut)">lower confidence</text>`;
+  days.forEach((d,i)=>{const cx=pl+i*cw+cw/2,bw=Math.min(18,cw*.45);
+    if(d.rn>0)o+=`<rect x="${cx-cw*.35}" y="${yr(d.rn)}" width="${cw*.7}" height="${pt+ih-yr(d.rn)}" fill="#3b8fd9" opacity=".35" rx="3"/>`;
+    o+=`<rect x="${cx-bw/2}" y="${y(d.hi)}" width="${bw}" height="${Math.max(2,y(d.lo)-y(d.hi))}" rx="${bw/2}" fill="url(#tg)"/>`;
+    if(cw>=34)o+=`<text x="${cx}" y="${y(d.hi)-6}" text-anchor="middle" font-size="12" fill="var(--ink)">${Math.round(d.hi)}</text><text x="${cx}" y="${y(d.lo)+15}" text-anchor="middle" font-size="12" fill="var(--mut)">${Math.round(d.lo)}</text>`;
+    if(cw>=26||i%2===0)o+=`<text x="${cx}" y="${H-22}" text-anchor="middle" font-size="12" fill="var(--mut)">${fmtD(d.d,{weekday:'narrow'})}</text><text x="${cx}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mut)">${d.d.getDate()}</text>`;
+  });
+  s.innerHTML=`<defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a5c"/><stop offset="1" stop-color="#8fd3ff"/></linearGradient></defs>`+o;
+}
+
+function grid(tb,idx,hourly){
+  let day='',span=0;const cells=[];
+  idx.forEach(i=>{const d=fmtD(data.t[i],{weekday:'long',day:'numeric',month:'short'});if(d!==day){if(span)cells.push([day,span]);day=d;span=0}span++});if(span)cells.push([day,span]);
+  const row=(lab,f)=>`<tr><th class="rh" scope="row">${lab}</th>${idx.map(f).join('')}</tr>`;
+  tb.innerHTML=`<tr><th class="rh"></th>${cells.map(([d,s])=>`<th colspan="${s}" class="day">${esc(s>2?d:'')}</th>`).join('')}</tr>`+
+    row('Time',i=>`<td>${data.t[i].toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</td>`)+
+    row('Sky',i=>{const k=skyOf(i);return k?`<td class="sky sky-${k[0]}" title="${k[1]}">${SKY[k[0]]}<span class="vh">${k[1]}</span></td>`:'<td>–</td>'})+
+    row('Temp °C',i=>`<td class="w" style="background:${tcol(data.te[i])}${data.te[i]>=32?';color:#fff':''}">${Math.round(data.te[i])}</td>`)+
+    row('Direction',i=>`<td title="${dname(data.di[i])}">${arrow(data.di[i])}<br><small>${dname(data.di[i])}</small></td>`)+
+    row(`Wind ${U()}`,i=>`<td class="w" style="background:${col(data.sp[i])}">${Math.round(cv(data.sp[i]))}</td>`)+
+    row(`Gust ${U()}`,i=>`<td class="w" style="background:${col(data.gu[i])}">${Math.round(cv(data.gu[i]))}</td>`)+
+    row('Rain %',i=>`<td>${data.pr[i]??'–'}</td>`)+
+    row('Waves m',i=>`<td>${data.wv[i]??'–'}</td>`)+
+    (nearSyd?row('Planes over<br>Simmons St',i=>{const p=planes(i);return `<td class="pl${p}" title="${['No arrivals expected','Possible arrivals (light winds)','Arrivals likely'][p]}">${p?PLANE:''}</td>`}):'');
+}
+
+function dayCards(el,list){
+  el.innerHTML=list.map(d=>`<div class="card"><b>${esc(fmtD(d.d,{weekday:'short',day:'numeric',month:'short'}))}</b>
+    <div class="t">${Math.round(d.hi)}°<span> / ${Math.round(d.lo)}°</span></div>
+    <span class="pill w" style="background:${col(d.ws)}">${arrow(d.dir,14)} ${dname(d.dir)} ${Math.round(cv(d.ws))}–${Math.round(cv(d.wg))} ${U()}</span>
+    <small style="margin-top:6px">Rain ${d.pr}%${d.rn>=0.2?`, ${d.rn.toFixed(1)} mm`:''}</small>
+    <span class="moon">${(p=>moonSvg(p,8)+esc(moonName(p)))(moonP(new Date(d.d).setHours(21)))}</span>${(n=>n?`<span class="moon pl2">${PLANE} Arrivals over Newtown ~${n}h</span>`:'')(nearSyd?d.ix.filter(i=>planes(i)===2).length:0)}</div>`).join('');
+}
+
+function render(){
+  if(!data)return;
+  const ni=nowIdx(),t0=days[0]?days[0].ix[0]:0,t1=days[0]?days[0].ix.at(-1)+1:24;
+  if(view==='today'){alerts();renderNow();drawWind($('sToday'),t0,t1,1);grid($('tToday'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<ni+24),true)}
+  if(view==='week'){const e=Math.min(data.t.length,t0+168);dayCards($('dWeek'),days.slice(0,7));drawWind($('sWeek'),t0,e,3);grid($('tWeek'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<e&&data.t[i].getHours()%3===0))}
+  if(view==='long'){moonList();drawLong();dayCards($('dLong'),days.slice(7))}
+}
+const ro=new ResizeObserver(()=>render());['sToday','sWeek','sLong'].forEach(id=>ro.observe($(id)));
+
+function route(){
+  const h=location.hash.slice(1);view=['today','week','long'].includes(h)?h:'today';
+  for(const v of ['today','week','long'])$('v-'+v).hidden=v!==view;
+  for(const a of document.querySelectorAll('nav.tabs a'))a.toggleAttribute('aria-current',a.dataset.v===view),a.dataset.v===view&&a.setAttribute('aria-current','page');
+  render();
+}
+window.addEventListener('hashchange',route);
+
+let synT=(()=>{const d=new Date();d.setUTCMinutes(0,0,0);d.setUTCHours(Math.floor(d.getUTCHours()/6)*6);return d})(),tries=0;
+const synLatest=synT.getTime();
+const synUrl=d=>{const p=n=>String(n).padStart(2,'0');return `https://www.bom.gov.au/fwo/IDY00030.${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}${p(d.getUTCHours())}00.png`};
+function showSyn(){$('syn').src=synUrl(synT);$('syntime').textContent=synT.toLocaleString('en-AU',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:'Australia/Sydney'})+' Sydney time';$('next').disabled=synT.getTime()>=synLatest}
+$('syn').onload=()=>{tries=0;$('synmsg').textContent=''};
+$('syn').onerror=()=>{if(tries<3){tries++;synT=new Date(synT.getTime()-6*3600e3);showSyn()}else{$('synmsg').innerHTML='This viewer can\'t load BOM images. <a href="https://www.bom.gov.au/australia/charts/synoptic_col.shtml">Open the chart on BOM</a>, or open this page as a file in your browser.'}};
+$('prev').onclick=()=>{tries=3;synT=new Date(synT.getTime()-6*3600e3);showSyn()};
+$('next').onclick=()=>{tries=3;synT=new Date(Math.min(synLatest,synT.getTime()+6*3600e3));showSyn()};
+showSyn();
+
+$('loc').onchange=e=>{st.loc=+e.target.value;store.set('loc2',st.loc);load()};
+$('model').onchange=e=>{st.model=e.target.value;store.set('model',st.model);load()};
+const setU=u=>{st.unit=u;store.set('unit',u);$('kn').setAttribute('aria-pressed',u==='kn');$('kmh').setAttribute('aria-pressed',u==='kmh');render()};
+$('kn').onclick=()=>setU('kn');$('kmh').onclick=()=>setU('kmh');setU(st.unit);
+route();load();
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
