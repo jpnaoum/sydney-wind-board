@@ -88,8 +88,9 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .moons b{display:block;font-size:15px}.moons small{color:var(--mut);font-size:13px}
 .moon{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:var(--mut)}
 .rts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.rt{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column}
-.rt b{font-size:14px;color:var(--mut);font-weight:600}.rt .big{font-size:30px;font-weight:600;line-height:1.1}.rt span{font-size:14px}.rt em{font-style:normal;font-weight:700;margin-top:4px}
+.rt{border:1px solid #f3c48c;background:#fdecd6;color:#3a2108;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column}
+.rt b{font-size:14px;color:#8a5a22;font-weight:600}
+.rt.jp{background:#f7891f;border-color:#d46d00;color:#1f1000}.rt.jp b{color:#4a2600}.rt .big{font-size:30px;font-weight:600;line-height:1.1}.rt span{font-size:14px}.rt em{font-style:normal;font-weight:700;margin-top:4px}
 .pl2{color:light-dark(#c2336b,#ff8fb3)}.pl1{color:var(--mut);opacity:.6}
 .hero{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .hero .ht{min-width:0}
@@ -386,7 +387,7 @@ const IC={
  wind:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f59e3b" stroke-width="2" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></svg>',
  ok:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6fdcb0" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>'};
 const hm=d=>d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','');
-const ROUTINE=[{n:'Out after 10 pm',h:22,m:0},{n:'Gym at 5:30 am',h:5,m:30}];
+const ROUTINE=[{n:'Gym at 5:30 am',h:5,m:30},{n:'Out after 10 pm',h:22,m:0}];
 function at(t){ // interpolate hourly values at time t
   const i=data.t.findIndex(d=>d>t);if(i<1)return null;const a=i-1,f=(t-data.t[a])/(data.t[i]-data.t[a]),l=k=>data[k][a]==null?null:data[k][a]+(data[k][i]-data[k][a])*f;
   return {te:l('te'),sp:l('sp'),gu:l('gu'),pr:Math.max(data.pr[a]??0,data.pr[i]??0),di:data.di[f<.5?a:i]};
@@ -396,7 +397,7 @@ function routine(){
   return ROUTINE.map(r=>{const t=new Date(now);t.setHours(r.h,r.m,0,0);if(t<=now)t.setDate(t.getDate()+1);const v=at(t);if(!v)return '';
     const tips=[];if(Math.round(v.te)<19)tips.push('jumper');if(v.pr>=40)tips.push('umbrella');
     const day=t.getDate()===now.getDate()?'tonight':fmtD(t,{weekday:'short'});
-    return `<div class="rt"><b>${esc(r.n)}</b><span class="big">${Math.round(v.te)}°</span><span>${esc(day)} · rain ${v.pr}% · ${dname(v.di)}\u00a0${Math.round(cv(v.sp))} ${U()}</span><em>${tips.length?'Take a '+tips.join(' and '):'No jumper needed'}</em></div>`}).join('');
+    return `<div class="rt${tips.includes('jumper')?' jp':''}"><b>${esc(r.n)}</b><span class="big">${Math.round(v.te)}°</span><span>${esc(day)} · rain ${v.pr}% · ${dname(v.di)}\u00a0${Math.round(cv(v.sp))} ${U()}</span><em>${tips.length?'Take a '+tips.join(' and '):'No jumper needed'}</em></div>`}).join('');
 }
 function alerts(){
   const ni=nowIdx(),now=data.t[ni],end=new Date(now);end.setHours(23,0,0,0);
