@@ -204,9 +204,9 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="days" id="dWeek"></div>
     <p class="note" id="tideNote" style="margin:6px 2px 20px" hidden>Tides: ▲ high, ▼ low, with height in metres above or below mean sea level. Modelled for the coast's edge, so times can be out by up to about half an hour. For exact times use <a href="https://www.bom.gov.au/australia/tides/">BOM tide tables (Fort Denison)</a>.</p>
     <div class="panel">
-      <h2>Wind, next 7 days</h2>
-      <div class="fig"><svg id="sWeek" role="img" aria-label="Wind speed and gusts, next 7 days"></svg></div>
-      <div class="legend lg"></div>
+      <h2>Wind and tide, next 7 days</h2>
+      <div class="fig"><svg id="sWeek" role="img" aria-label="Tide height with wind arrows every 3 hours, next 7 days"></svg></div>
+      <p class="note">Arrows show where the wind blows to, every 3 hours. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 25 kn. Blue shading is the tide (right scale, metres above or below mean sea level).</p>
     </div>
     <div class="panel"><h2>Every 3 hours</h2><div class="grid"><table id="tWeek"></table></div></div>
   </section>
@@ -490,7 +490,7 @@ function renderNow(){
 }
 
 // Today: tide curve (right axis, m) with one wind arrow per hour placed at its speed (left axis); red above 25 kn
-function drawTideWind(s,i0,i1){
+function drawTideWind(s,i0,i1,step=1){
   const W=s.clientWidth,H=s.clientHeight;if(!W||!data)return;
   const pl=34,pr=36,pt=26,pb=24,n=i1-i0,iw=W-pl-pr,ih=H-pt-pb;if(n<2)return;
   const T=data.t.slice(i0,i1),SP=data.sp.slice(i0,i1),DI=data.di.slice(i0,i1),SL=(data.sl||[]).slice(i0,i1);
@@ -502,18 +502,19 @@ function drawTideWind(s,i0,i1){
   if(hasT){
     let d='';SL.forEach((v,i)=>{if(v==null)return;d+=(d?'L':'M')+x(i).toFixed(1)+','+ty(v).toFixed(1)});
     const fi=SL.findIndex(v=>v!=null),li=SL.length-1-[...SL].reverse().findIndex(v=>v!=null);
-    o+=`<path d="${d}L${x(li)},${pt+ih}L${x(fi)},${pt+ih}Z" fill="#3b8fd9" opacity=".16"/><path d="${d}" fill="none" stroke="#3b8fd9" stroke-width="2"/>`;
+    o+=`<path d="${d}L${x(li)},${pt+ih}L${x(fi)},${pt+ih}Z" fill="#3b8fd9" opacity=".16"/><path d="${d}" fill="none" stroke="#3b8fd9" stroke-width="${step>1?1.2:2}"/>`;
     for(const v of [-tmax,0,tmax])o+=`<text x="${W-pr+5}" y="${ty(v)+4}" font-size="11" fill="#3b8fd9">${v>0?'+':v<0?'−':''}${Math.abs(v)}</text>`;
     o+=`<text x="${W-pr+5}" y="${pt-14}" font-size="10" fill="#3b8fd9">tide m</text>`;
     // label highs and lows
-    for(const e of tides(data.t.map((_,k)=>k).filter(k=>k>=i0&&k<i1))){const fx=pl+((e.t-T[0])/36e5+.5)/n*iw;
+    if(step===1)for(const e of tides(data.t.map((_,k)=>k).filter(k=>k>=i0&&k<i1))){const fx=pl+((e.t-T[0])/36e5+.5)/n*iw;
       o+=`<text x="${Math.min(W-pr-34,Math.max(pl+34,fx))}" y="${e.hi?ty(e.h)-6:ty(e.h)+14}" text-anchor="middle" font-size="10" font-weight="600" fill="#1d6fb8">${e.hi?'High':'Low'} ${tfmt(e.t)}</text>`}
   }
   const ni=nowIdx()-i0;if(ni>=0&&ni<n)o+=`<line x1="${x(ni)}" x2="${x(ni)}" y1="${pt}" y2="${pt+ih}" stroke="#ff5c8a" stroke-width="1.5"/>`;
-  const as=Math.min(24,Math.max(16,iw/n*1.4));
-  SP.forEach((v,i)=>{const c=v>25?'#e5243b':'var(--ink)';
+  const as=step>1?Math.min(16,Math.max(12,iw/n*step*1.3)):Math.min(24,Math.max(16,iw/n*1.4));
+  SP.forEach((v,i)=>{if(step>1&&T[i].getHours()%step)return;const c=v>25?'#e5243b':'var(--ink)';
     o+=`<g transform="translate(${x(i).toFixed(1)},${y(v).toFixed(1)}) rotate(${DI[i]+180})"><path d="M0,${-as/2} L${as*.3},${as/2} L0,${as*.28} L${-as*.3},${as/2}Z" fill="${c}"><title>${hm(T[i])}: ${dname(DI[i])} ${Math.round(cv(v))} ${U()}</title></path></g>`});
-  T.forEach((d,i)=>{const h=d.getHours();if(h%3===0)o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</text>`});
+  if(step>1)T.forEach((d,i)=>{if(d.getHours()===0){o+=`<line x1="${x(i)-iw/n/2}" x2="${x(i)-iw/n/2}" y1="${pt}" y2="${pt+ih}" stroke="var(--line)"/>`}if(d.getHours()===12)o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${d.toLocaleDateString('en-AU',{weekday:'short'})}</text>`});
+  if(step===1)T.forEach((d,i)=>{const h=d.getHours();if(h%3===0)o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</text>`});
   s.innerHTML=o;
 }
 function drawWind(s,i0,i1,step){
@@ -620,7 +621,7 @@ function render(){
   if(!data)return;
   const ni=nowIdx(),t0=days[0]?days[0].ix[0]:0,t1=days[0]?days[0].ix.at(-1)+1:24;
   if(view==='today'){alerts();renderNow();drawTideWind($('sToday'),t0,t1);grid($('tToday'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<ni+24),true)}
-  if(view==='week'){const e=Math.min(data.t.length,t0+168);weekRows($('dWeek'),days.slice(0,7));drawWind($('sWeek'),t0,e,3);grid($('tWeek'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<e&&data.t[i].getHours()%3===0))}
+  if(view==='week'){const e=Math.min(data.t.length,t0+168);weekRows($('dWeek'),days.slice(0,7));drawTideWind($('sWeek'),t0,e,3);grid($('tWeek'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<e&&data.t[i].getHours()%3===0))}
   if(view==='long'){moonList();drawLong();dayCards($('dLong'),days.slice(7))}
 }
 const ro=new ResizeObserver(()=>render());['sToday','sWeek','sLong'].forEach(id=>ro.observe($(id)));
