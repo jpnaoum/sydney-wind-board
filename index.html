@@ -421,6 +421,7 @@ const IC={
 const hm=d=>d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','');
 const ROUTINE=[{n:'Gym 5:30 am',h:5,m:30,gym:1}];
 // little corner pictures for the cards: sunrise (gym), sun (umbrella / day), crescent moon (night)
+const JUMPER=20; // user: needs a jumper below 20°
 const RIC={
  rise:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f0a020" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 17a5.5 5.5 0 0 1 11 0"/><path d="M2 17h20M12 3v5M9.5 5.5 12 3l2.5 2.5M4.5 10.5l1.5 1.2M19.5 10.5 18 11.7"/></svg>',
  sun:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f0a020" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg>',
@@ -441,7 +442,7 @@ function at(t){ // interpolate hourly values at time t
 function routine(){
   const now=new Date();
   const cards=ROUTINE.map(r=>{const t=new Date(now);t.setHours(r.h,r.m,0,0);if(t<=now)t.setDate(t.getDate()+1);const v=at(t);if(!v)return '';
-    const jp=Math.round(v.te)<19,day=t.getDate()===now.getDate()?'tonight':fmtD(t,{weekday:'short'});
+    const jp=Math.round(v.te)<JUMPER,day=t.getDate()===now.getDate()?'tonight':fmtD(t,{weekday:'short'});
     const tv=Math.round(v.te),cls=!jp?'':r.gym?(tv<12?' gd':' gb'):' jp';
     return `<div class="rt${cls}"><span class="ic">${RIC.rise}</span><b>${esc(r.n)}</b><span class="big">${Math.round(v.te)}°</span><span>${esc(day)} · ${dname(v.di)}\u00a0${Math.round(cv(v.sp))}\u00a0${U()}</span><span>rain ${v.pr}%</span><em>${jp?'Take a jumper':'No jumper needed'}</em></div>`});
   // umbrella: rest of today (or next 12 h late in the day), rule: rain chance >= 50%
@@ -452,7 +453,7 @@ function routine(){
   // up to 9 pm: the lowest temperature this evening, always blue
   const e=lowTo(21);
   if(e){const i=e.lo,tv=Math.round(data.te[i]);
-    cards.push(`<div class="rt gb"><span class="ic">${RIC.moon}</span><b>Up to 9 pm</b><span class="big">${tv}°</span><span>${esc(e.day)} · low at ${hm(data.t[i])}</span><span>rain ${e.pr}%</span><em>${tv<19?'Take a jumper':'No jumper needed'}</em></div>`)}
+    cards.push(`<div class="rt gb"><span class="ic">${RIC.moon}</span><b>Up to 9 pm</b><span class="big">${tv}°</span><span>${esc(e.day)} · low at ${hm(data.t[i])}</span><span>rain ${e.pr}%</span><em>${tv<JUMPER?'Take a jumper':'No jumper needed'}</em></div>`)}
   return cards.join('');
 }
 function alerts(){
@@ -465,11 +466,11 @@ function alerts(){
   const rainNow=(data.pr[ni]??0)>=50;
   if(r!=null&&!rainNow){const pk=Math.max(...ix.filter(i=>i>=r).map(i=>data.pr[i]??0));out.push(['rain',IC.rain,'Take an umbrella',`Rain likely from about ${hm(data.t[r])} (${pk}% chance).`])}
   else if(rainNow)out.push(['rain',IC.rain,'Rain around now',`${data.pr[ni]}% chance this hour. Keep the umbrella handy.`]);
-  // jumper: any time today (day or night) the temperature falls below 19°
-  // up to 11 pm bar (dark blue, crescent moon): jumper if it drops below 19°, otherwise the evening low
-  const cold=ix.find(i=>Math.round(data.te[i])<19);
+  // jumper: any time today (day or night) the temperature falls below JUMPER (20°)
+  // up to 11 pm bar (dark blue, crescent moon): jumper if it drops below JUMPER, otherwise the evening low
+  const cold=ix.find(i=>Math.round(data.te[i])<JUMPER);
   if(cold!=null){const lowI=ix.filter(i=>i>=cold).reduce((a,i)=>data.te[i]<data.te[a]?i:a,cold);
-    out.push(['nt slim',IC.cold,'Bring a jumper',cold===ni?`${Math.round(data.te[ni])}° now${lowI!==ni?`, ${Math.round(data.te[lowI])}° by ${hm(data.t[lowI])}`:''}`:`Under 19° from ${hm(data.t[cold])}, ${Math.round(data.te[lowI])}° by ${hm(data.t[lowI])}`])}
+    out.push(['nt slim',IC.cold,'Bring a jumper',cold===ni?`${Math.round(data.te[ni])}° now${lowI!==ni?`, ${Math.round(data.te[lowI])}° by ${hm(data.t[lowI])}`:''}`:`Under ${JUMPER}° from ${hm(data.t[cold])}, ${Math.round(data.te[lowI])}° by ${hm(data.t[lowI])}`])}
   else{const n=lowTo(23);if(n)out.push(['nt slim',IC.cold,'Up to 11 pm',`Lowest ${Math.round(data.te[n.lo])}° at ${hm(data.t[n.lo])}, no jumper needed`])}
   const sth=d=>d>=135&&d<=225,nth=d=>d>=315||d<=90;
   const ch=ix.find((i,k)=>k>0&&sth(data.di[i])&&!sth(data.di[ix[k-1]])&&data.sp[i]>=12&&ix.slice(0,k).some(j=>nth(data.di[j])));
