@@ -119,6 +119,7 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .pl2{color:light-dark(#c2336b,#ff8fb3)}.pl1{color:var(--mut);opacity:.6}
 .hero{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}
 .hero .ht{min-width:0}
+.hero .tnow{display:flex;align-items:center;gap:6px}.hero .wxbig{line-height:0;flex:none}.hero .wxbig svg{width:60px;height:60px}
 .hero .cmp{position:relative;width:116px;height:116px;flex:none}.hero .cmp svg{width:116px;height:116px}
 .hero strong{display:block;font-size:68px;font-weight:300;line-height:1;letter-spacing:-2px}
 .hero .ht>span{display:block;font-size:15px;margin-top:4px}
@@ -495,7 +496,7 @@ function heroTemp(i){
 }
 function renderHero(i){
   const p=planes(i),h=heroTemp(i);
-  $('hero').innerHTML=`<div class="ht"><strong>${esc(String(h.t))}°</strong><span>${esc(h.sub)}</span>${h.src?`<small>${esc(h.src)}</small>`:''}
+  $('hero').innerHTML=`<div class="ht"><div class="tnow"><strong>${esc(String(h.t))}°</strong>${(k=>`<span class="wxbig" role="img" aria-label="${WXN[k]}" title="${WXN[k]}">${WX[k]}</span>`)(nowWx(i))}</div><span>${esc(h.sub)}</span>${h.src?`<small>${esc(h.src)}</small>`:''}
   ${nearSyd?`<p class="plt pl${p||0}">${PLANE} ${['No landings over Simmons St','Landings over Simmons St possible','Landing over Simmons St now'][p]}</p>`:''}</div>
   <div class="cmp">${compassSvg(data.di[i],col(data.sp[i]),Math.round(cv(data.sp[i])))}${nearSyd?`<span class="badge pl${p}" role="img" aria-label="${['No planes landing over Simmons St','Planes may land over Simmons St (light winds)','Planes landing over Simmons St'][p]}">${PLANE.replace('fill="currentColor"','')}</span>`:''}</div>`;
 }
@@ -615,7 +616,10 @@ const WX={
  cloud:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 25h17a5.5 5.5 0 0 0-.6-11A7.7 7.7 0 0 0 9.6 15.5 4.8 4.8 0 0 0 8 25z" fill="#cfe6fb" stroke="#7fb3e0" stroke-width="1.3"/></svg>',
  rain:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 19h17a5 5 0 0 0-.6-10A7 7 0 0 0 9.5 10.4 4.4 4.4 0 0 0 7 19z" fill="#4a7fb5"/><g stroke="#3b8fd9" stroke-width="2.2" stroke-linecap="round"><path d="M10 22.5l-1.5 4M16 22.5l-1.5 4M22 22.5l-1.5 4"/></g></svg>',
  storm:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18h17a5 5 0 0 0-.6-10A7 7 0 0 0 9.5 9.4 4.4 4.4 0 0 0 7 18z" fill="#1f3f66"/><path d="M17 17.5l-4.5 7h4l-2 6.5 7-9h-4.2l2.2-4.5z" fill="#f6d743" stroke="#c9a400" stroke-width=".6" stroke-linejoin="round"/></svg>'};
-const WXN={sun:'Sunny',part:'Partly cloudy',cloud:'Cloudy',rain:'Rain',storm:'Storms'};
+WX.rainp='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 19h17a5 5 0 0 0-.6-10A7 7 0 0 0 9.5 10.4 4.4 4.4 0 0 0 7 19z" fill="#cfe6fb" stroke="#7fb3e0" stroke-width="1.2"/><g stroke="#3b8fd9" stroke-width="2.2" stroke-linecap="round"><path d="M10 22.5l-1.5 4M16 22.5l-1.5 4M22 22.5l-1.5 4"/></g></svg>';
+WX.moon='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M19 4a12 12 0 1 0 9 19.5A10 10 0 0 1 19 4z" fill="#f3ecd2" stroke="#d8cfa8" stroke-width="1"/></svg>';
+WX.npart='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 3a8.5 8.5 0 1 0 6.5 13.5A7 7 0 0 1 15 3z" fill="#f3ecd2" stroke="#d8cfa8" stroke-width="1"/><path d="M11 27h14a4.6 4.6 0 0 0-.5-9.2A6.4 6.4 0 0 0 12.4 19 4 4 0 0 0 11 27z" fill="#cfe6fb" stroke="#7fb3e0" stroke-width="1.2"/></svg>';
+const WXN={moon:'Clear night',npart:'Partly cloudy night',rainp:'Rain',sun:'Sunny',part:'Partly cloudy',cloud:'Cloudy',rain:'Rain',storm:'Storms'};
 function dayWx(ix){
   const dh=ix.filter(i=>{const h=data.t[i].getHours();return h>=7&&h<=19});const hrs=dh.length?dh:ix;const wc=data.wc||[];
   if(hrs.some(i=>(wc[i]??0)>=95))return 'storm';
@@ -624,6 +628,10 @@ function dayWx(ix){
   const c=hrs.map(i=>wc[i]??0),avg=c.reduce((a,v)=>a+(v<=1?0:v===2?1:2),0)/c.length;
   return avg<0.5?'sun':avg<1.4?'part':'cloud';
 }
+// current conditions symbol for the hero: this hour's weather code (night swaps the sun for the moon)
+function nowWx(i){const c=(data.wc||[])[i]??0,night=data.dy&&data.dy[i]===0;
+  if(c>=95)return 'storm';if((c>=51&&c<=82)||(data.pr[i]??0)>=60)return 'rainp';
+  if(c>=3)return 'cloud';if(c===2)return night?'npart':'part';return night?'moon':'sun'}
 function weekRows(el,list){
   el.classList.add('rows');
   el.innerHTML=`<div class="drow dhead" aria-hidden="true"><span>DAY</span><span>SKY</span><span class="hl"><span>HIGH</span><span>LOW</span></span><span>WIND ${U().toUpperCase()}</span><span class="r">RAIN</span><span>MOON</span>${list.some(d=>tides(d.ix).length)?'<span class="tl2">TIDES BELOW EACH DAY: ▼ LOW  ▲ HIGH, TIME AND HEIGHT (M)</span>':''}</div>`+list.map(d=>{const dt=new Date(d.d),mp=moonP(new Date(d.d).setHours(21)),n=nearSyd?d.ix.filter(i=>planes(i)===2).length:0,tc=v=>`background:${tcol(v)}${v>=32?';color:#fff':''}`;
