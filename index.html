@@ -417,7 +417,8 @@ const ROUTINE=[{n:'Gym 5:30 am',h:5,m:30,gym:1}];
 const RIC={
  rise:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f0a020" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 17a5.5 5.5 0 0 1 11 0"/><path d="M2 17h20M12 3v5M9.5 5.5 12 3l2.5 2.5M4.5 10.5l1.5 1.2M19.5 10.5 18 11.7"/></svg>',
  sun:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f0a020" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg>',
- moon:'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3a9 9 0 1 0 6 14.5A7.5 7.5 0 0 1 15 3z" fill="#f3ecd2"/></svg>'};
+ umb:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12a9.5 9.5 0 0 1 19 0z" fill="currentColor" fill-opacity=".25"/><path d="M12 2.5v1M12 12v7a2 2 0 0 0 4 0"/></svg>',
+ moon:'<svg width="16" height="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3a9 9 0 1 0 6 14.5A7.5 7.5 0 0 1 15 3z" fill="#f3ecd2"/></svg>'};
 // lowest temperature from 5 pm (or now) up to h1 o'clock; tomorrow evening once h1 has passed
 function lowTo(h1){
   const now=new Date(),a=new Date(now),b=new Date(now);a.setHours(17,0,0,0);b.setHours(h1,0,0,0);
@@ -440,7 +441,7 @@ function routine(){
   const ni=nowIdx(),t0=data.t[ni],end=new Date(t0);end.setHours(23,0,0,0);if(end-t0<6*3600e3)end.setTime(t0.getTime()+12*3600e3);
   const ix=[];for(let i=ni;i<data.t.length&&data.t[i]<=end;i++)ix.push(i);
   if(ix.length){const pk=Math.max(...ix.map(i=>data.pr[i]??0)),wet=pk>=50,first=ix.find(i=>(data.pr[i]??0)>=50);
-    cards.splice(1,0,`<div class="rt um${wet?' wet':''}"><span class="ic">${RIC.sun}</span><b>Umbrella</b><span class="big">${pk}%</span><span>${wet?(first===ni?'rain likely now':'rain from '+hm(data.t[first])):'peak chance'}</span><span>${end.getDate()===t0.getDate()?'until tonight':'next 12 hours'}</span><em>${wet?'Bring umbrella':'No umbrella'}</em></div>`)}
+    cards.splice(1,0,`<div class="rt um${wet?' wet':''}"><span class="ic">${RIC.umb}</span><b>Umbrella</b><span class="big">${pk}%</span><span>${wet?(first===ni?'rain likely now':'rain from '+hm(data.t[first])):'peak chance'}</span><span>${end.getDate()===t0.getDate()?'until tonight':'next 12 hours'}</span><em>${wet?'Bring umbrella':'No umbrella'}</em></div>`)}
   // up to 9 pm: the lowest temperature this evening, always blue
   const e=lowTo(21);
   if(e){const i=e.lo,tv=Math.round(data.te[i]);
