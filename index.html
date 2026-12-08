@@ -76,6 +76,7 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .drow .rn{text-align:right;color:var(--mut);line-height:1.15}.drow .rn small{display:block;font-size:11px}
 .drow .ic{display:flex;flex-direction:column;align-items:center;gap:2px}.drow .ic svg{display:block}
 .drow .ic .pl2{color:#e5243b}
+.drow.mid{opacity:.8}.drow.low{opacity:.55}
 .drow.dhead{border:0;background:none;padding:0 11px;font-size:9px;font-weight:700;letter-spacing:.03em;color:var(--mut);margin-bottom:-2px}
 .drow.dhead .hl{display:flex;gap:4px}.drow.dhead .hl span{width:32px;text-align:center}.drow.dhead .r{text-align:right}.drow.dhead>span:nth-child(6){justify-self:center}.drow.dhead .tl2{grid-column:1/-1;font-weight:600;margin-top:-2px}.drow.dhead .r{padding-right:4px}
 .drow .wx svg{display:block;width:30px;height:30px}
@@ -222,7 +223,8 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
       <div class="fig"><svg id="sLong" role="img" aria-label="Daily temperature range and rain, 16 days"></svg></div>
       <p class="note">Bars show each day's low to high temperature; blue columns show expected rain in mm. Beyond about day 8 a single forecast model is a rough guide only.</p>
     </div>
-    <div class="days" id="dLong" style="margin-bottom:20px"></div>
+    <div class="days" id="dLong"></div>
+    <p class="note" style="margin:6px 2px 20px">Faded days are further out, where forecasts are less reliable: slightly faded from day 9, more faded from day 11.</p>
     <div class="panel">
       <h2>Moon phases</h2>
       <div class="moons" id="moons"></div>
@@ -634,17 +636,18 @@ function dayWx(ix){
 function nowWx(i){const c=(data.wc||[])[i]??0,night=data.dy&&data.dy[i]===0;
   if(c>=95)return 'storm';if((c>=51&&c<=82)||(data.pr[i]??0)>=60)return 'rainp';
   if(c>=3)return 'cloud';if(c===2)return night?'npart':'part';return night?'moon':'sun'}
-function weekRows(el,list){
+function weekRows(el,list,off=0){
   el.classList.add('rows');
   el.innerHTML=`<div class="drow dhead" aria-hidden="true"><span>DAY</span><span>SKY</span><span class="hl"><span>HIGH</span><span>LOW</span></span><span>WIND ${U().toUpperCase()}</span><span class="r">RAIN</span><span>MOON</span>${list.some(d=>tides(d.ix).length)?'<span class="tl2">TIDES BELOW EACH DAY: ▼ LOW  ▲ HIGH, TIME AND HEIGHT (M)</span>':''}</div>`+list.map(d=>{const dt=new Date(d.d),mp=moonP(new Date(d.d).setHours(21)),n=nearSyd?d.ix.filter(i=>planes(i)===2).length:0,tc=v=>`background:${tcol(v)}${v>=32?';color:#fff':''}`;
-    return `<div class="drow"><b>${esc(fmtD(d.d,{weekday:'short'}))}<small>${esc(fmtD(d.d,{day:'numeric',month:'short'}))}</small></b>
+    const lead=off+list.indexOf(d);
+    return `<div class="drow${lead>=10?' low':lead>=8?' mid':''}"${lead>=10?' title="Low confidence this far out"':''}><b>${esc(fmtD(d.d,{weekday:'short'}))}<small>${esc(fmtD(d.d,{day:'numeric',month:'short'}))}</small></b>
     ${(k=>`<span class="wx" title="${WXN[k]}" role="img" aria-label="${WXN[k]}">${WX[k]}</span>`)(dayWx(d.ix))}
     <div class="tt"><span style="${tc(d.hi)}" title="High">${Math.round(d.hi)}</span><span style="${tc(d.lo)}" title="Low">${Math.round(d.lo)}</span></div>
     <span class="pill w" style="background:${col(d.ws)}">${arrow(d.dir,14)} ${dname(d.dir)} ${Math.round(cv(d.ws))}–${Math.round(cv(d.wg))}</span>
     <div class="rn">${d.pr}%${d.rn>=0.2?`<small>${d.rn.toFixed(1)} mm</small>`:''}</div>
     <div class="ic"><span title="${esc(moonName(mp))}">${moonSvg(mp,8)}</span>${n?`<span class="pl2" title="Arrivals over Newtown about ${n} hours">${PLANE}</span>`:''}</div>
     ${(tl=>tl.length?`<div class="tide" title="Tides">${tl.map(x=>`<span class="${x.hi?'hi':'lo'}">${x.hi?'▲':'▼'} ${tfmt(x.t)} <small>${x.h>=0?'+':'−'}${Math.abs(x.h).toFixed(1)}</small></span>`).join('')}</div>`:'')(tides(d.ix))}</div>`}).join('');
-  $('tideNote').hidden=!list.some(d=>tides(d.ix).length);
+  if(el.id==='dWeek')$('tideNote').hidden=!list.some(d=>tides(d.ix).length);
 }
 function dayCards(el,list){
   el.innerHTML=list.map(d=>`<div class="card"><b>${esc(fmtD(d.d,{weekday:'short',day:'numeric',month:'short'}))}</b>
@@ -659,7 +662,7 @@ function render(){
   const ni=nowIdx(),t0=days[0]?days[0].ix[0]:0,t1=days[0]?days[0].ix.at(-1)+1:24;
   if(view==='today'){alerts();renderNow();drawTideWind($('sToday'),t0,t1);grid($('tToday'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<ni+24),true)}
   if(view==='week'){const e=Math.min(data.t.length,t0+168);weekRows($('dWeek'),days.slice(0,7));drawTideWind($('sWeek'),t0,e,3);grid($('tWeek'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<e&&data.t[i].getHours()%3===0))}
-  if(view==='long'){moonList();drawLong();dayCards($('dLong'),days.slice(7))}
+  if(view==='long'){moonList();drawLong();weekRows($('dLong'),days.slice(7),7)}
 }
 const ro=new ResizeObserver(()=>render());['sToday','sWeek','sLong'].forEach(id=>ro.observe($(id)));
 
