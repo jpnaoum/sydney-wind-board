@@ -662,7 +662,7 @@ function render(){
   const ni=nowIdx(),t0=days[0]?days[0].ix[0]:0,t1=days[0]?days[0].ix.at(-1)+1:24;
   if(view==='today'){alerts();renderNow();drawTideWind($('sToday'),t0,t1);grid($('tToday'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<ni+24),true)}
   if(view==='week'){const e=Math.min(data.t.length,t0+168);weekRows($('dWeek'),days.slice(0,7));drawTideWind($('sWeek'),t0,e,3);grid($('tWeek'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<e&&data.t[i].getHours()%3===0))}
-  if(view==='long'){moonList();drawLong();weekRows($('dLong'),days.slice(7),7)}
+  if(view==='long'){moonList();drawLong();weekRows($('dLong'),days.slice(0,16),0)}
 }
 const ro=new ResizeObserver(()=>render());['sToday','sWeek','sLong'].forEach(id=>ro.observe($(id)));
 
