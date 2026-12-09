@@ -92,6 +92,11 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
 .chart img{width:100%;border-radius:10px;background:#fff;display:block;min-height:120px}
 .radar{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#d9e3ea}
+.bomr{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#bcd3e0}
+.bomr img{position:absolute;inset:0;width:100%;height:100%;min-height:0;border-radius:0;background:none}
+.bomr .fr{opacity:0}.bomr .fr.on{opacity:1}
+.bomr .you{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#ff5c8a;border:2px solid #fff;box-shadow:0 0 0 1px #0006}
+#rLegend{width:100%;min-height:0;background:none;margin-top:6px}
 .radar .leaflet-tile{min-height:0;border-radius:0;background:none;width:256px}
 .row button[aria-pressed="true"]{background:var(--acc,#8fd3ff);color:#0a2540}
 .row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
@@ -176,10 +181,12 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="panel"><h2>Hour by hour</h2><div class="grid"><table id="tToday"></table></div></div>
     <div class="panel chart" id="radPanel">
       <h2>Rain radar</h2>
+      <div class="bomr" id="bomRadar" role="img" aria-label="BOM rain radar, Sydney (Terrey Hills), last half hour" hidden></div>
       <div class="radar" id="radar" role="img" aria-label="Rain radar map, last hour"></div>
       <div class="row"><button id="rPlay">Pause</button><button data-z="10">64 km</button><button data-z="9" aria-pressed="true">128 km</button><button data-z="8">256 km</button><span class="note" id="rtime"></span></div>
+      <img id="rLegend" alt="Rain rate colour scale" hidden>
       <p class="note" id="rmsg">Loading radar…</p>
-      <p class="note">Radar: <a href="https://www.rainviewer.com/">RainViewer</a>. Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. <a href="https://www.bom.gov.au/products/IDR713.loop.shtml">Full BOM radar</a>.</p>
+      <p class="note" id="rsrc">Radar: <a href="https://www.rainviewer.com/">RainViewer</a>. Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. <a href="https://www.bom.gov.au/products/IDR713.loop.shtml">Full BOM radar</a>.</p>
     </div>
     <div class="panel chart" id="synPanel">
         <h2>Synoptic chart (BOM pressure analysis)</h2>
@@ -680,25 +687,59 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 
-// Rain radar: RainViewer past frames (10-min, BOM data in Australia) on a Leaflet map
-let rMap=null,rLayers=[],rIdx=0,rTimer=null,rPlaying=true,rLoaded='';
-function radar(){
-  if(!window.L){$('rmsg').textContent='Radar map could not load (offline?).';return}
+// Rain radar. Near Sydney: the real BOM Terrey Hills radar, copied to GitHub every 10 min
+// by .github/workflows/bom-radar.yml (phones can't load BOM radar directly).
+// Elsewhere, or if the copy is missing: RainViewer past frames on a Leaflet map.
+let rMap=null,rLayers=[],rIdx=0,rTimer=null,rPlaying=true,rLoaded='',bomR=null,bomAt=0;
+const BR={lat:-33.701,lon:151.21},BRAW='https://raw.githubusercontent.com/jpnaoum/sydney-wind-board/bom-radar/',
+  BRP={10:['IDR714',64],9:['IDR713',128],8:['IDR712',256]};
+const SRC_RV='Radar: <a href="https://www.rainviewer.com/">RainViewer</a>. Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. <a href="https://www.bom.gov.au/products/IDR713.loop.shtml">Full BOM radar</a>.';
+async function radar(){
   const z=+(st.rz||9);
   document.querySelectorAll('[data-z]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.z===z));
+  if(km(curLat,curLon,BR.lat,BR.lon)<300){
+    try{
+      if(!bomR||Date.now()-bomAt>4*60e3){const j=await fetch(BRAW+'radar.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});bomR=j;bomAt=Date.now()}
+      if(bomShow(z))return;
+    }catch(e){}
+  }
+  rvShow(z);
+}
+function bomShow(z){
+  const [p,R]=BRP[z],m=bomR.products&&bomR.products[p];
+  if(!m||!m.frames.length)return false;
+  const ts=m.frames.map(f=>new Date(Date.UTC(+f.t.slice(0,4),+f.t.slice(4,6)-1,+f.t.slice(6,8),+f.t.slice(8,10),+f.t.slice(10,12))));
+  const lay=l=>m.layers.includes(l)?`<img src="${BRAW}${p}.${l}.png" alt="">`:'';
+  const dx=km(BR.lat,BR.lon,BR.lat,curLon)*Math.sign(curLon-BR.lon),dy=km(BR.lat,BR.lon,curLat,BR.lon)*Math.sign(BR.lat-curLat);
+  const you=Math.abs(dx)<R&&Math.abs(dy)<R?`<span class="you" style="left:${50+dx/R*50}%;top:${50+dy/R*50}%" title="You"></span>`:'';
+  const el=$('bomRadar');
+  el.innerHTML=['background','topography','catchments','range'].map(lay).join('')+
+    m.frames.map(f=>`<img class="fr" src="${BRAW}${f.f}" alt="">`).join('')+lay('locations')+you;
+  el.hidden=false;$('radar').hidden=true;
+  if(bomR.legend){$('rLegend').src=BRAW+bomR.legend;$('rLegend').hidden=false}
+  const imgs=[...el.querySelectorAll('.fr')];
+  clearInterval(rTimer);rLayers=imgs.map((im,k)=>({t:ts[k],on:v=>im.classList.toggle('on',v)}));rLoaded='';
+  const age=(Date.now()-ts[ts.length-1])/6e4;
+  $('rmsg').textContent=age>40?`BOM radar copy is ${Math.round(age)} minutes old (GitHub may be running late).`:'';
+  $('rsrc').innerHTML=`Radar: <a href="https://www.bom.gov.au/products/${p}.loop.shtml">Bureau of Meteorology</a>, Sydney (Terrey Hills), ${R} km. Pink dot = you. New picture every 5 min, copied here every 10 min.`;
+  rIdx=rLayers.length-1;showR();startR();return true;
+}
+function rvShow(z){
+  if(!window.L){$('rmsg').textContent='Radar map could not load (offline?).';return}
+  $('bomRadar').hidden=true;$('rLegend').hidden=true;$('radar').hidden=false;$('rsrc').innerHTML=SRC_RV;
   if(!rMap){rMap=L.map('radar',{zoomControl:false,attributionControl:false,dragging:true,scrollWheelZoom:false});
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12}).addTo(rMap);
     L.circleMarker([curLat,curLon],{radius:5,color:'#ff5c8a',weight:2,fillOpacity:1}).addTo(rMap).bindTooltip('You');}
-  rMap.setView([curLat,curLon],z);
+  rMap.invalidateSize();rMap.setView([curLat,curLon],z);
   const key=curLat.toFixed(2)+curLon.toFixed(2);if(rLoaded===key&&rLayers.length)return;rLoaded=key;
   fetch('https://api.rainviewer.com/public/weather-maps.json').then(r=>r.json()).then(j=>{
-    rLayers.forEach(l=>rMap.removeLayer(l.layer));
-    rLayers=j.radar.past.slice(-7).map(f=>({t:new Date(f.time*1000),layer:L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{maxNativeZoom:7,maxZoom:12,opacity:0}).addTo(rMap)}));
+    clearInterval(rTimer);rLayers.forEach(l=>l.layer&&rMap.removeLayer(l.layer));
+    rLayers=j.radar.past.slice(-7).map(f=>{const layer=L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{maxNativeZoom:7,maxZoom:12,opacity:0}).addTo(rMap);return {t:new Date(f.time*1000),layer,on:v=>layer.setOpacity(v?.75:0)}});
     if(!rLayers.length)throw 0;
     $('rmsg').textContent='';rIdx=rLayers.length-1;showR();startR();
   }).catch(()=>{$('rmsg').innerHTML='Can\'t load the radar right now. <a href="https://www.bom.gov.au/products/IDR713.loop.shtml">Open the radar on BOM</a>.'});
 }
-function showR(){rLayers.forEach((l,k)=>l.layer.setOpacity(k===rIdx?.75:0));const f=rLayers[rIdx];
+function showR(){rLayers.forEach((l,k)=>l.on(k===rIdx));const f=rLayers[rIdx];
   $('rtime').textContent=f.t.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})+(rIdx===rLayers.length-1?' (latest)':'')}
 function startR(){clearInterval(rTimer);if(rPlaying&&rLayers.length)rTimer=setInterval(()=>{rIdx=(rIdx+1)%rLayers.length;showR()},700)}
 $('rPlay').onclick=()=>{rPlaying=!rPlaying;$('rPlay').textContent=rPlaying?'Pause':'Play';if(!rPlaying&&rLayers.length){clearInterval(rTimer);rIdx=rLayers.length-1;showR()}else startR()};

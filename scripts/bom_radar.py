@@ -9,7 +9,7 @@ import ftplib, io, json, os, re, sys, time, urllib.request
 
 OUT = sys.argv[1]
 PRODUCTS = ["IDR714", "IDR713", "IDR712"]  # 64 km, 128 km, 256 km
-FRAMES = 6
+FRAMES = 7
 LAYERS = ["background", "topography", "catchments", "range", "locations"]
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 os.makedirs(OUT, exist_ok=True)
@@ -62,6 +62,11 @@ for p in PRODUCTS:
                 errs.append(f"{n}: {e} / {e2}")
     manifest["products"][p] = {"frames": got, "layers": layers}
     print(f"{p}: {len(got)} frames, layers {layers}")
+try:  # rain-rate colour scale
+    save("IDR.legend.0.png", ftp_get("/anon/gen/radar_transparencies/IDR.legend.0.png"))
+    manifest["legend"] = "IDR.legend.0.png"
+except Exception as e:
+    errs.append(f"legend: {e}")
 ftp.quit()
 for e in errs:
     print("  failed", e)
