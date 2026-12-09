@@ -1,0 +1,26 @@
+name: Copy BOM observations
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: bom-obs
+  cancel-in-progress: false
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch latest station readings
+        run: python3 scripts/bom_obs.py /tmp/obs.json
+      - name: Save to the bom-data branch (one commit, replaced each time)
+        run: |
+          mkdir /tmp/out && cd /tmp/out && git init -q -b bom-data
+          cp /tmp/obs.json obs.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add obs.json && git commit -q -m "BOM observations $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bom-data

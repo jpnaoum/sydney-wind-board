@@ -398,16 +398,19 @@ async function load(){
     data=sampleData();sample=true;
     $('status').innerHTML='<span class="flag">Sample data</span> '+esc(gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:''))+'Can\'t reach the forecast service right now (offline?), showing sample data.';
   }
-  makeDays();render();if(L.st)loadObs(L.st);
+  data.st=L.st;makeDays();render();if(L.st)loadObs(L.st);
 }
 
 async function loadObs(id){
+  // BOM's files can't be read straight from a phone browser (no cross-site access),
+  // so a GitHub job copies the latest reading of every station here every 10 minutes.
   try{
-    const p=id.split('.')[0];
-    const j=await fetch(`https://www.bom.gov.au/fwo/${p}/${id}.json`).then(r=>r.json());
-    const o=j.observations.data[0];
-    data.cur={temp:o.air_temp,feels:o.apparent_t,hum:o.rel_hum,press:o.press_msl,name:o.name,time:o.local_date_time};
-  }catch(e){}
+    const j=await fetch('https://raw.githubusercontent.com/jpnaoum/sydney-wind-board/bom-data/obs.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
+    const o=j.stations[id];if(!o||o.air_temp==null)throw 0;
+    const u=o.aifstime_utc,at=Date.UTC(+u.slice(0,4),+u.slice(4,6)-1,+u.slice(6,8),+u.slice(8,10),+u.slice(10,12));
+    if(Date.now()-at>3*3600e3){data.obsErr='old';throw 0}
+    data.cur={temp:o.air_temp,feels:o.apparent_t,hum:o.rel_hum,press:o.press_msl,name:o.name,time:o.local_date_time};data.obsErr=null;
+  }catch(e){if(!data.obsErr)data.obsErr='down'}
   renderNow();
 }
 
@@ -498,7 +501,7 @@ function compassSvg(d,col,sp){
 function heroTemp(i){
   const c=data.cur,f=v=>v==null?'–':Math.round(v);
   if(c)return{t:f(c.temp),sub:`Feels like ${f(c.feels)}°`+(c.hum!=null?` · Humidity ${c.hum}%`:''),src:`Now at ${c.name}, ${c.time.split('/').pop()}`};
-  if(data.fc)return{t:f(data.fc.temperature_2m),sub:`Feels like ${f(data.fc.apparent_temperature)}°`+(data.fc.relative_humidity_2m!=null?` · Humidity ${data.fc.relative_humidity_2m}%`:''),src:'Model estimate (no BOM station nearby)'};
+  if(data.fc)return{t:f(data.fc.temperature_2m),sub:`Feels like ${f(data.fc.apparent_temperature)}°`+(data.fc.relative_humidity_2m!=null?` · Humidity ${data.fc.relative_humidity_2m}%`:''),src:!data.st?'Model estimate (no BOM station nearby)':data.obsErr==='old'?'Model estimate (BOM station reading is out of date)':data.obsErr?'Model estimate (couldn\'t reach BOM just now)':'Model estimate (loading BOM reading…)'};
   return{t:Math.round(data.te[i]),sub:sample?'Sample temperature':'Forecast temperature now',src:''};
 }
 function renderHero(i){
