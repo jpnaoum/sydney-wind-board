@@ -3,8 +3,6 @@ on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-4882qh]
 permissions:
   contents: write
 concurrency:
