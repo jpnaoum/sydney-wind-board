@@ -119,6 +119,7 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .al.warn{background:light-dark(#fff4e5,#3a2a12);border-color:#f59e3b}
 .al.rain{background:light-dark(#e8f3ff,#123a5c);border-color:#3b8fd9}
 .al svg{flex:none;margin-top:2px}.al b{display:block;font-size:17px}.al span{font-size:15px;color:var(--mut)}
+.al.ok{padding:6px 10px;gap:8px;align-items:center;border-radius:10px}.al.ok svg{width:20px;height:20px;margin:0}.al.ok>div{line-height:1.3}.al.ok b{display:inline;font-size:15px;margin-right:6px}.al.ok span{font-size:13px}
 .al.slim{padding:6px 10px;gap:8px;align-items:center;border-radius:10px}.al.slim svg{width:18px;height:18px;margin:0}
 .al.slim>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.al.slim b{display:inline;font-size:14px;margin-right:6px}.al.slim span{font-size:13px}
 .moons{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
@@ -142,7 +143,7 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .hero .tnow{display:flex;align-items:center;gap:6px}.hero .wxbig{line-height:0;flex:none}.hero .wxbig svg{width:60px;height:60px}
 .hero .cmp{position:relative;width:116px;height:116px;flex:none}.hero .cmp svg{width:116px;height:116px}
 .hero .rg{display:flex;flex-direction:column;gap:4px;flex:none}.hero .rg span{display:block;min-width:34px;text-align:center;padding:2px 4px;border-radius:7px;font-size:14px;font-weight:800;color:#0a2540;box-shadow:inset 0 0 0 1.5px #111}.hero .rg i{font-style:normal;font-weight:700;font-size:11px;margin-right:1px}
-.hero strong{display:block;font-size:68px;font-weight:300;line-height:1;letter-spacing:-2px}
+.hero strong{display:block;font-size:68px;font-weight:700;line-height:1;letter-spacing:-2px}
 .hero .ht>span{display:block;font-size:15px;margin-top:4px}
 .hero small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 .badge{position:absolute;left:-6px;top:-6px;width:34px;height:34px;display:flex;align-items:center;justify-content:center}
@@ -498,7 +499,7 @@ function alerts(){
   const sth=d=>d>=135&&d<=225,nth=d=>d>=315||d<=90;
   const ch=ix.find((i,k)=>k>0&&sth(data.di[i])&&!sth(data.di[ix[k-1]])&&data.sp[i]>=12&&ix.slice(0,k).some(j=>nth(data.di[j])));
   if(ch!=null)out.push(['warn',IC.wind,'Southerly change',`Wind swings southerly around ${hm(data.t[ch])}, gusting ${Math.round(cv(Math.max(...ix.filter(i=>i>=ch).map(i=>data.gu[i]))))}\u00a0${U()}.`]);
-  if(!out.some(a=>!a[0].includes('slim'))){const tt=ix.map(i=>data.te[i]);out.push(['',IC.ok,'No surprises today',`Stays dry until ${until}, ${Math.round(Math.min(...tt))}° to ${Math.round(Math.max(...tt))}°.`])}
+  if(!out.some(a=>!a[0].includes('slim'))){const tt=ix.map(i=>data.te[i]);out.push(['ok',IC.ok,'No surprises today',`Dry until ${until}, ${Math.round(Math.min(...tt))}–${Math.round(Math.max(...tt))}°`])}
   // look ahead 2 more days for a southerly change or a wet day
   const ahead=[];for(let i=ix.at(-1)+1;i<data.t.length&&data.t[i]-end<48*3600e3;i++)ahead.push(i);
   const c2=ahead.find((i,k)=>k>0&&sth(data.di[i])&&!sth(data.di[ahead[k-1]])&&data.sp[i]>=15);
