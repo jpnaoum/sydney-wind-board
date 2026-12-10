@@ -230,8 +230,9 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
   <section id="v-long" hidden>
     <div class="panel">
       <h2>Temperature and rain, next 16 days</h2>
-      <div class="fig"><svg id="sLong" role="img" aria-label="Daily temperature range and rain, 16 days"></svg></div>
-      <p class="note">Bars show each day's low to high temperature; blue columns show expected rain in mm. Beyond about day 8 a single forecast model is a rough guide only.</p>
+      <div class="legend" style="margin:0 0 6px"><span><i style="background:#e8590c;height:4px"></i> High temperature (°C)</span><span><i style="background:#2f7fd6;height:4px"></i> Chance of rain (%)</span></div>
+      <div class="fig"><svg id="sLong" role="img" aria-label="Daytime high temperature and chance of rain, 16 days"></svg></div>
+      <p class="note">Orange line: each day's top temperature. Blue line: the day's highest chance of rain. After about a week the forecast is a rough guide only.</p>
     </div>
     <div class="days" id="dLong"></div>
     <p class="note" style="margin:6px 2px 20px">Faded days are further out, where forecasts are less reliable: slightly faded from day 9, more faded from day 11.</p>
@@ -591,21 +592,24 @@ function drawWind(s,i0,i1,step){
 
 function drawLong(){
   const s=$('sLong'),W=s.clientWidth,H=s.clientHeight;if(!W||!days.length)return;
-  const pl=36,pr=36,pt=16,pb=40,n=days.length,cw=(W-pl-pr)/n,ih=H-pt-pb;
-  const lo=Math.floor(Math.min(...days.map(d=>d.lo))/5)*5-5,hi=Math.ceil(Math.max(...days.map(d=>d.hi))/5)*5;
-  const rmax=Math.max(10,...days.map(d=>d.rn));
-  const y=v=>pt+ih-(v-lo)/(hi-lo)*ih,yr=v=>pt+ih-(v/rmax)*ih*.45;
+  const pl=34,pr=40,pt=22,pb=40,n=days.length,cw=(W-pl-pr)/n,ih=H-pt-pb,TC='#e8590c',RC='#2f7fd6';
+  const lo=Math.floor(Math.min(...days.map(d=>d.hi))/5)*5-5,hi=Math.ceil(Math.max(...days.map(d=>d.hi))/5)*5;
+  const x=i=>pl+i*cw+cw/2,y=v=>pt+ih-(v-lo)/(hi-lo)*ih,yr=v=>pt+ih-v/100*ih;
   let o='';
-  for(let v=lo;v<=hi;v+=5)o+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v}°</text>`;
-  o+=`<text x="${W-pr+4}" y="${yr(rmax)+4}" font-size="12" fill="#3b8fd9">${Math.round(rmax)}mm</text>`;
-  const x8=pl+7*cw;if(n>7)o+=`<rect x="${x8}" y="${pt}" width="${W-pr-x8}" height="${ih}" fill="var(--mut)" opacity=".07"/><text x="${x8+6}" y="${pt+ih-6}" font-size="12" fill="var(--mut)">lower confidence</text>`;
-  days.forEach((d,i)=>{const cx=pl+i*cw+cw/2,bw=Math.min(18,cw*.45);
-    if(d.rn>0)o+=`<rect x="${cx-cw*.35}" y="${yr(d.rn)}" width="${cw*.7}" height="${pt+ih-yr(d.rn)}" fill="#3b8fd9" opacity=".35" rx="3"/>`;
-    o+=`<rect x="${cx-bw/2}" y="${y(d.hi)}" width="${bw}" height="${Math.max(2,y(d.lo)-y(d.hi))}" rx="${bw/2}" fill="url(#tg)"/>`;
-    if(cw>=34)o+=`<text x="${cx}" y="${y(d.hi)-6}" text-anchor="middle" font-size="12" fill="var(--ink)">${Math.round(d.hi)}</text><text x="${cx}" y="${y(d.lo)+15}" text-anchor="middle" font-size="12" fill="var(--mut)">${Math.round(d.lo)}</text>`;
-    if(cw>=26||i%2===0)o+=`<text x="${cx}" y="${H-22}" text-anchor="middle" font-size="12" fill="var(--mut)">${fmtD(d.d,{weekday:'narrow'})}</text><text x="${cx}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mut)">${d.d.getDate()}</text>`;
+  for(let v=lo;v<=hi;v+=5)o+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="${TC}">${v}°</text>`;
+  [0,50,100].forEach(v=>o+=`<text x="${W-pr+6}" y="${yr(v)+4}" font-size="12" fill="${RC}">${v}%</text>`);
+  const rp=days.map((d,i)=>[x(i),yr(d.pr)]),tp=days.map((d,i)=>[x(i),y(d.hi)]),pts=a=>a.map(p=>p.join(',')).join(' ');
+  o+=`<polygon points="${x(0)},${yr(0)} ${pts(rp)} ${x(n-1)},${yr(0)}" fill="${RC}" opacity=".12"/>`;
+  o+=`<polyline points="${pts(rp)}" fill="none" stroke="${RC}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  o+=`<polyline points="${pts(tp)}" fill="none" stroke="${TC}" stroke-width="3" stroke-linejoin="round"/>`;
+  const every=cw>=24?1:2;
+  days.forEach((d,i)=>{const cx=x(i);
+    o+=`<circle cx="${cx}" cy="${rp[i][1]}" r="3" fill="${RC}"/><circle cx="${cx}" cy="${tp[i][1]}" r="3.5" fill="${TC}"/>`;
+    if(i%every===0){const dip=i>0&&i<n-1&&d.hi<days[i-1].hi&&d.hi<days[i+1].hi;
+      o+=`<text x="${cx}" y="${tp[i][1]+(dip?18:-8)}" text-anchor="middle" font-size="12" font-weight="700" fill="${TC}" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${Math.round(d.hi)}</text>`;
+      o+=`<text x="${cx}" y="${H-22}" text-anchor="middle" font-size="12" fill="var(--mut)">${fmtD(d.d,{weekday:'narrow'})}</text><text x="${cx}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mut)">${d.d.getDate()}</text>`}
   });
-  s.innerHTML=`<defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a5c"/><stop offset="1" stop-color="#8fd3ff"/></linearGradient></defs>`+o;
+  s.innerHTML=o;
 }
 
 function grid(tb,idx,hourly){
