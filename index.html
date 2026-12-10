@@ -31,6 +31,9 @@ h2{font-size:20px;margin:0 0 10px;font-weight:700}
 .sub{color:#8fb4d6;margin:6px 0 0;font-size:15px}
 .ctl{display:flex;flex-wrap:wrap;gap:10px}
 select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid #2b5a88;background:#0f2f52;color:#eaf4ff;padding:0 12px;cursor:pointer}
+#cityBox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}#cityBox[hidden]{display:none}
+#cityBox input{font:inherit;font-size:16px;min-height:40px;border-radius:10px;border:1px solid #2b5a88;background:#fff;color:#0a2540;padding:0 12px;flex:1 1 180px;max-width:320px}
+#cityRes{display:flex;flex-wrap:wrap;gap:8px;width:100%}#cityRes button{min-height:36px;font-size:15px}#cityMsg{font-size:14px;opacity:.85}
 button[aria-pressed=true]{background:#8fd3ff;color:#0a2540;border-color:#8fd3ff;font-weight:600}
 :focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 nav.tabs{display:flex;gap:4px;margin-top:22px;overflow-x:auto}
@@ -180,6 +183,11 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
       <button id="kmh" aria-pressed="false">km/h</button>
     </div>
   </div>
+  <form id="cityBox" hidden>
+    <input id="cityQ" type="search" placeholder="Type a city, e.g. Melbourne or Paris" aria-label="City name" autocomplete="off">
+    <button type="submit">Search</button><button type="button" id="cityX">Cancel</button>
+    <span id="cityMsg"></span><div id="cityRes"></div>
+  </form>
   <nav class="tabs" aria-label="Views">
     <a href="#today" data-v="today">Today</a>
     <a href="#week" data-v="week">Next 7 days</a>
@@ -300,7 +308,15 @@ const LOCS=[
  {n:'Bondi',lat:-33.891,lon:151.277},
  {n:'Botany Bay',lat:-33.99,lon:151.2},
  {n:'Narrabeen',lat:-33.713,lon:151.302},
- {n:'Pittwater',lat:-33.62,lon:151.29}
+ {n:'Pittwater',lat:-33.62,lon:151.29},
+ // other cities (index 7 onwards; keep order, the saved choice is an index)
+ {n:'Melbourne',lat:-37.814,lon:144.963,g:1},
+ {n:'Brisbane',lat:-27.47,lon:153.026,g:1},
+ {n:'Canberra',lat:-35.281,lon:149.128,g:1},
+ {n:'Adelaide',lat:-34.929,lon:138.601,g:1},
+ {n:'Perth',lat:-31.953,lon:115.857,g:1},
+ {n:'Hobart',lat:-42.882,lon:147.327,g:1},
+ {n:'Darwin',lat:-12.463,lon:130.842,g:1}
 ];
 const inAU=(lat,lon)=>lat<-9&&lat>-45&&lon>112&&lon<155;
 let curLat=-33.86,curLon=151.21,nearSyd=true;
@@ -348,6 +364,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let st={loc:store.get('loc2',0),model:store.get('model','ecmwf_ifs025'),unit:store.get('unit','kn'),rz:store.get('rz',9)};
 let data=null,days=[],sample=false,view='today';
+// Forecast times are the place's own local time. When viewing a place in another time zone (e.g. Perth),
+// 'now' is shifted to that place's clock so the current hour and today's cards line up.
+let tzShift=0;const cityNow=()=>new Date(Date.now()+tzShift);
 const col=k=>{let c=RAMP[0][1];for(const [v,h] of RAMP)if(k>=v)c=h;return c};
 const TRAMP=[[-99,'#5b8def'],[8,'#7fb2f0'],[12,'#a5d8ff'],[16,'#bfe8c9'],[20,'#ffe08a'],[24,'#ffb057'],[28,'#ff7a45'],[32,'#e8464b'],[36,'#b02a5b']];
 const tcol=t=>{let c=TRAMP[0][1];for(const [v,h] of TRAMP)if(t>=v)c=h;return c};
@@ -359,13 +378,17 @@ const arrow=(d,s=16)=>`<svg width="${s}" height="${s}" viewBox="-8 -8 16 16"><g 
 const dkey=d=>`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 const fmtD=(d,o)=>d.toLocaleDateString('en-AU',o);
 
-$('loc').innerHTML=LOCS.map((l,i)=>`<option value="${i}">${esc(l.n)}</option>`).join('');
-$('loc').value=st.loc;$('model').value=st.model;
+// A city found with "Search another city…" is remembered and listed after the fixed ones
+const myCity=store.get('city',null);if(myCity&&myCity.n)LOCS.push({n:myCity.n,lat:myCity.lat,lon:myCity.lon,g:1});
+const fillLoc=()=>{const o=(l,i)=>`<option value="${i}">${esc(l.n)}</option>`;
+  $('loc').innerHTML=LOCS.map((l,i)=>l.g?'':o(l,i)).join('')+'<optgroup label="Other cities">'+LOCS.map((l,i)=>l.g?o(l,i):'').join('')+'<option value="search">Search another city…</option></optgroup>';
+  $('loc').value=LOCS[st.loc]?st.loc:0};
+fillLoc();$('model').value=st.model;
 for(const e of document.querySelectorAll('.lg'))e.innerHTML='Wind strength (kn): '+RAMP.map(([v,c])=>`<span><i style="background:${c}"></i> ${v}+</span>`).join('');
 
 function sampleData(){
   const o={t:[],sp:[],gu:[],di:[],te:[],pr:[],rn:[],wv:[]};
-  const d0=new Date();d0.setHours(0,0,0,0);
+  const d0=cityNow();d0.setHours(0,0,0,0);
   for(let h=0;h<384;h++){
     const d=new Date(d0.getTime()+h*3600e3),hr=d.getHours(),day=Math.floor(h/24);
     const sb=Math.max(0,Math.sin((hr-10)/9*Math.PI));
@@ -415,6 +438,7 @@ async function load(){
     ]);
     const tq=nearSyd?'latitude=-33.84&longitude=151.30&timezone=auto':q;
     const tj=await fetch(`https://marine-api.open-meteo.com/v1/marine?${tq}&forecast_days=8&hourly=sea_level_height_msl`).then(r=>r.ok?r.json():null).catch(()=>null);
+    tzShift=((f.utc_offset_seconds||0)/60+new Date().getTimezoneOffset())*60e3;
     const H=f.hourly,wm=new Map(),tm=new Map();
     if(tj&&tj.hourly)tj.hourly.time.forEach((s,i)=>tm.set(s,tj.hourly.sea_level_height_msl[i]));
     if(m&&m.hourly)m.hourly.time.forEach((s,i)=>wm.set(s,m.hourly.wave_height[i]));
@@ -425,7 +449,7 @@ async function load(){
     sample=false;
     $('status').textContent=gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:'No BOM station nearby; using forecast temperature. ')+'Forecast updated '+new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});
   }catch(e){
-    data=sampleData();sample=true;
+    tzShift=0;data=sampleData();sample=true;
     $('status').innerHTML='<span class="flag">Sample data</span> '+esc(gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:''))+'Can\'t reach the forecast service right now (offline?), showing sample data.';
   }
   data.st=L.st;makeDays();render();if(L.st)loadObs(L.st);
@@ -444,7 +468,7 @@ async function loadObs(id){
     const g=o.at0530;data.gym=null;
     if(g&&g.air_temp!=null&&g.aifstime_utc){const v=g.aifstime_utc,gt=new Date(Date.UTC(+v.slice(0,4),+v.slice(4,6)-1,+v.slice(6,8),+v.slice(8,10),+v.slice(10,12)));
       if(gt.toDateString()===new Date().toDateString())data.gym={temp:g.air_temp,name:o.name}}
-    nudge(new Date(at),o.air_temp);
+    nudge(new Date(at+tzShift),o.air_temp);
   }catch(e){if(!data.obsErr)data.obsErr='down'}
   render();
 }
@@ -458,7 +482,7 @@ function nudge(t,obs){
   data.te=data.te0.map((x,i)=>{if(x==null)return x;const h=(data.t[i]-t)/3600e3;const w=h<=3?1:h>=12?0:(12-h)/9;return x+off*w});
 }
 
-function nowIdx(){const n=Date.now();const i=data.t.findIndex(d=>d.getTime()>n);return i<0?0:Math.max(0,i-1)}
+function nowIdx(){const n=cityNow().getTime();const i=data.t.findIndex(d=>d.getTime()>n);return i<0?0:Math.max(0,i-1)}
 
 const IC={
  rain:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3b8fd9" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v7a2 2 0 0 0 4 0"/></svg>',
@@ -476,7 +500,7 @@ const RIC={
  moon:'<svg width="16" height="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3a9 9 0 1 0 6 14.5A7.5 7.5 0 0 1 15 3z" fill="#f3ecd2"/></svg>'};
 // lowest temperature from 5 pm (or now) up to h1 o'clock; tomorrow evening once h1 has passed
 function lowTo(h1){
-  const now=new Date(),a=new Date(now),b=new Date(now);a.setHours(17,0,0,0);b.setHours(h1,0,0,0);
+  const now=cityNow(),a=new Date(now),b=new Date(now);a.setHours(17,0,0,0);b.setHours(h1,0,0,0);
   if(b<=now){a.setDate(a.getDate()+1);b.setDate(b.getDate()+1)}const s=a<now?new Date(now.getTime()-3599e3):a;
   const ix=data.t.map((_,i)=>i).filter(i=>data.t[i]>=s&&data.t[i]<=b);if(!ix.length)return null;
   const lo=ix.reduce((m,i)=>data.te[i]<data.te[m]?i:m,ix[0]);
@@ -487,7 +511,7 @@ function at(t){ // interpolate hourly values at time t
   return {te:l('te'),sp:l('sp'),gu:l('gu'),pr:Math.max(data.pr[a]??0,data.pr[i]??0),di:data.di[f<.5?a:i]};
 }
 function routine(){
-  const now=new Date();
+  const now=cityNow();
   const cards=ROUTINE.map(r=>{const t=new Date(now);t.setHours(r.h,r.m,0,0);
     // until 9 am, keep showing this morning (BOM's real 5:30 reading once it's in); after that, tomorrow's forecast
     const keep=r.gym&&t<=now&&now.getHours()<9&&data.gym;if(t<=now&&!keep)t.setDate(t.getDate()+1);const v=at(t);if(!v)return '';
@@ -553,7 +577,7 @@ function heroTemp(i){
 }
 // today's high and low, shown small beside the big number (forecast for today, stretched by the reading now)
 function heroRange(now){
-  const td=(days||[]).find(d=>dkey(d.d)===dkey(new Date()));if(!td)return '';
+  const td=(days||[]).find(d=>dkey(d.d)===dkey(cityNow()));if(!td)return '';
   let hi=td.hi,lo=td.lo;if(typeof now==='number'){hi=Math.max(hi,now);lo=Math.min(lo,now)}
   const sq=(v,a,n)=>`<span style="background:${tcol(v)}${v>=32?';color:#fff':''}" title="Today's ${n}"><i>${a}</i>${Math.round(v)}°</span>`;
   return `<div class="rg" role="img" aria-label="Today's high ${Math.round(hi)}°, low ${Math.round(lo)}°">${sq(hi,'↑','high')}${sq(lo,'↓','low')}</div>`;
@@ -806,7 +830,18 @@ $('prev').onclick=()=>{tries=3;synT=new Date(synT.getTime()-6*3600e3);showSyn()}
 $('next').onclick=()=>{tries=3;synT=new Date(Math.min(synLatest,synT.getTime()+6*3600e3));showSyn()};
 showSyn();
 
-$('loc').onchange=e=>{st.loc=+e.target.value;store.set('loc2',st.loc);load()};
+$('loc').onchange=e=>{
+  if(e.target.value==='search'){$('loc').value=st.loc;$('cityBox').hidden=false;$('cityRes').innerHTML='';$('cityMsg').textContent='';$('cityQ').value='';$('cityQ').focus();return}
+  st.loc=+e.target.value;store.set('loc2',st.loc);$('cityBox').hidden=true;load()};
+$('cityX').onclick=()=>{$('cityBox').hidden=true};
+$('cityBox').onsubmit=async e=>{e.preventDefault();const q=$('cityQ').value.trim();if(!q)return;
+  $('cityMsg').textContent='Searching…';$('cityRes').innerHTML='';
+  try{const j=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw 0;return r.json()});
+    const rs=j.results||[];$('cityMsg').textContent=rs.length?'Pick one:':'No city found with that name.';
+    $('cityRes').innerHTML=rs.map((r,k)=>`<button type="button" data-k="${k}">${esc([r.name,r.admin1,r.country].filter(Boolean).join(', '))}</button>`).join('');
+    $('cityRes').querySelectorAll('button').forEach(b=>b.onclick=()=>{const r=rs[+b.dataset.k],c={n:r.name,lat:+r.latitude.toFixed(3),lon:+r.longitude.toFixed(3)};
+      store.set('city',c);if(LOCS.length>14)LOCS.pop();LOCS.push({...c,g:1});st.loc=LOCS.length-1;store.set('loc2',st.loc);fillLoc();$('cityBox').hidden=true;load()});
+  }catch(err){$('cityMsg').textContent='Can\'t search right now (offline?).'}};
 $('model').onchange=e=>{st.model=e.target.value;store.set('model',st.model);load()};
 const setU=u=>{st.unit=u;store.set('unit',u);$('kn').setAttribute('aria-pressed',u==='kn');$('kmh').setAttribute('aria-pressed',u==='kmh');render()};
 $('kn').onclick=()=>setU('kn');$('kmh').onclick=()=>setU('kmh');setU(st.unit);
