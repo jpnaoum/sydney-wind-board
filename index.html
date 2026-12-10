@@ -431,8 +431,22 @@ async function loadObs(id){
     const u=o.aifstime_utc,at=Date.UTC(+u.slice(0,4),+u.slice(4,6)-1,+u.slice(6,8),+u.slice(8,10),+u.slice(10,12));
     if(Date.now()-at>3*3600e3){data.obsErr='old';throw 0}
     data.cur={temp:o.air_temp,feels:o.apparent_t,hum:o.rel_hum,press:o.press_msl,name:o.name,time:o.local_date_time};data.obsErr=null;
+    // BOM's actual 5:30 am reading this morning (for the Gym card after the gym)
+    const g=o.at0530;data.gym=null;
+    if(g&&g.air_temp!=null&&g.aifstime_utc){const v=g.aifstime_utc,gt=new Date(Date.UTC(+v.slice(0,4),+v.slice(4,6)-1,+v.slice(6,8),+v.slice(8,10),+v.slice(10,12)));
+      if(gt.toDateString()===new Date().toDateString())data.gym={temp:g.air_temp,name:o.name}}
+    nudge(new Date(at),o.air_temp);
   }catch(e){if(!data.obsErr)data.obsErr='down'}
-  renderNow();
+  render();
+}
+// The forecast model can be a few degrees off BOM's real reading. Shift the forecast for the next
+// few hours by that difference (fully for 3 hours, fading to nothing by 12 hours) so the cards
+// and hourly temperatures agree with the big BOM number.
+function nudge(t,obs){
+  if(!data.te0)data.te0=data.te.slice();data.te=data.te0.slice();
+  const v=at(t);if(!v||v.te==null)return;
+  const off=Math.max(-6,Math.min(6,obs-v.te));data.off=off;
+  data.te=data.te0.map((x,i)=>{if(x==null)return x;const h=(data.t[i]-t)/3600e3;const w=h<=3?1:h>=12?0:(12-h)/9;return x+off*w});
 }
 
 function nowIdx(){const n=Date.now();const i=data.t.findIndex(d=>d.getTime()>n);return i<0?0:Math.max(0,i-1)}
@@ -465,10 +479,13 @@ function at(t){ // interpolate hourly values at time t
 }
 function routine(){
   const now=new Date();
-  const cards=ROUTINE.map(r=>{const t=new Date(now);t.setHours(r.h,r.m,0,0);if(t<=now)t.setDate(t.getDate()+1);const v=at(t);if(!v)return '';
-    const jp=Math.round(v.te)<JUMPER,day=t.getDate()===now.getDate()?'tonight':fmtD(t,{weekday:'short'});
-    const tv=Math.round(v.te),cls=!jp?'':r.gym?(tv<12?' gd':' gb'):' jp';
-    return `<div class="rt${cls}"><span class="ic">${RIC.rise}</span><b>${esc(r.n)}</b><span class="big">${Math.round(v.te)}°</span><span>${esc(day)} · ${dname(v.di)}\u00a0${Math.round(cv(v.sp))}\u00a0${U()}</span><span>rain ${v.pr}%</span><em>${jp?'Take a jumper':'No jumper needed'}</em></div>`});
+  const cards=ROUTINE.map(r=>{const t=new Date(now);t.setHours(r.h,r.m,0,0);
+    // until 9 am, keep showing this morning (BOM's real 5:30 reading once it's in); after that, tomorrow's forecast
+    const keep=r.gym&&t<=now&&now.getHours()<9&&data.gym;if(t<=now&&!keep)t.setDate(t.getDate()+1);const v=at(t);if(!v)return '';
+    const te=keep?data.gym.temp:v.te,tv=Math.round(te),jp=tv<JUMPER;
+    const day=keep?'this morning (BOM)':t.getDate()===now.getDate()?'today':t.getDate()===new Date(now.getTime()+864e5).getDate()?'tomorrow':fmtD(t,{weekday:'short'});
+    const cls=!jp?'':r.gym?(tv<12?' gd':' gb'):' jp';
+    return `<div class="rt${cls}"><span class="ic">${RIC.rise}</span><b>${esc(r.n)}</b><span class="big">${tv}°</span><span>${esc(day)}</span><span>${dname(v.di)}\u00a0${Math.round(cv(v.sp))}\u00a0${U()} · rain ${v.pr}%</span><em>${jp?'Take a jumper':'No jumper needed'}</em></div>`});
   // umbrella: rest of today (or next 12 h late in the day), rule: rain chance >= 50%
   const ni=nowIdx(),t0=data.t[ni],end=new Date(t0);end.setHours(23,0,0,0);if(end-t0<6*3600e3)end.setTime(t0.getTime()+12*3600e3);
   const ix=[];for(let i=ni;i<data.t.length&&data.t[i]<=end;i++)ix.push(i);
