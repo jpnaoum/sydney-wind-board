@@ -266,7 +266,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
 
 <script>
 {
-const STNS=[ // BOM NSW observation stations (product.WMO), approximate coordinates
+const STNS=[ // BOM observation stations (Sydney and Melbourne areas) (product.WMO), approximate coordinates
  ['Sydney Observatory Hill','IDN60901.94768',-33.861,151.205],['Sydney Airport','IDN60901.94767',-33.946,151.173],
  ['Sydney Harbour','IDN60901.95766',-33.84,151.26],['Fort Denison','IDN60901.94769',-33.855,151.226],
  ['North Head','IDN60901.95768',-33.817,151.299],['Sydney Olympic Park','IDN60901.95765',-33.834,151.072],
@@ -281,7 +281,16 @@ const STNS=[ // BOM NSW observation stations (product.WMO), approximate coordina
  ['Mount Boyce','IDN60901.94743',-33.618,150.274],['Bellambi','IDN60901.94749',-34.37,150.93],
  ['Gosford','IDN60901.94782',-33.436,151.361],['Mangrove Mountain','IDN60901.95774',-33.29,151.21],
  ['Norah Head','IDN60901.95770',-33.282,151.574],['Cooranbong','IDN60901.95767',-33.094,151.464],
- ['Newcastle Nobbys','IDN60901.94774',-32.919,151.798],['Williamtown','IDN60901.94776',-32.795,151.836]];
+ ['Newcastle Nobbys','IDN60901.94774',-32.919,151.798],['Williamtown','IDN60901.94776',-32.795,151.836],
+ // Melbourne area (BOM VIC stations)
+ ['Melbourne (Olympic Park)','IDV60901.95936',-37.826,144.981],['Melbourne Airport','IDV60901.94866',-37.667,144.832],
+ ['Essendon Airport','IDV60901.95866',-37.728,144.902],['Viewbank','IDV60901.95874',-37.741,145.097],
+ ['Moorabbin Airport','IDV60901.94870',-37.976,145.096],['Laverton','IDV60901.94865',-37.864,144.746],
+ ['Point Cook','IDV60901.95941',-37.928,144.755],['Coldstream','IDV60901.94864',-37.724,145.409],
+ ['Ferny Creek','IDV60901.94872',-37.874,145.35],['Frankston (Ballam Park)','IDV60901.94876',-38.152,145.163],
+ ['Cerberus','IDV60901.94898',-38.362,145.179],['Rhyll','IDV60901.94892',-38.461,145.31],
+ ['Avalon','IDV60901.94854',-38.029,144.478],['Geelong Racecourse','IDV60901.94857',-38.174,144.376],
+ ['She Oaks','IDV60901.94863',-37.908,144.131]];
 const km=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return 6371*Math.hypot(x,y)};
 const nearest=(lat,lon)=>{let best=null;for(const s of STNS){const d=km(lat,lon,s[2],s[3]);if(!best||d<best.d)best={n:s[0],id:s[1],d}}return best};
 const LOCS=[
@@ -725,16 +734,20 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 
-// Rain radar. Near Sydney: the real BOM Terrey Hills radar, copied to GitHub every 10 min
+// Rain radar. Near Sydney or Melbourne: the real BOM radar (Terrey Hills / Laverton), copied to GitHub every 10 min
 // by .github/workflows/bom-radar.yml (phones can't load BOM radar directly).
 // Elsewhere, or if the copy is missing: RainViewer past frames on a Leaflet map.
 let rMap=null,rLayers=[],rIdx=0,rTimer=null,rPlaying=true,rLoaded='',bomR=null,bomAt=0;
-const BR={lat:-33.701,lon:151.21},BRAW='https://raw.githubusercontent.com/jpnaoum/sydney-wind-board/bom-radar/',
-  BRP={10:['IDR714',64],9:['IDR713',128],8:['IDR712',256]};
+const RSITES=[ // BOM radars copied by scripts/bom_radar.py: zoom -> [product, radius km]
+  {n:'Sydney (Terrey Hills)',lat:-33.701,lon:151.21,p:{10:['IDR714',64],9:['IDR713',128],8:['IDR712',256]}},
+  {n:'Melbourne (Laverton)',lat:-37.855,lon:144.755,p:{10:['IDR024',64],9:['IDR023',128],8:['IDR022',256]}}],
+  BRAW='https://raw.githubusercontent.com/jpnaoum/sydney-wind-board/bom-radar/';
+let BR=RSITES[0];
 const SRC_RV='Radar: <a href="https://www.rainviewer.com/">RainViewer</a>. Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. <a href="https://www.bom.gov.au/products/IDR713.loop.shtml">Full BOM radar</a>.';
 async function radar(){
   const z=+(st.rz||9);
   document.querySelectorAll('[data-z]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.z===z));
+  BR=RSITES.reduce((a,b)=>km(curLat,curLon,a.lat,a.lon)<=km(curLat,curLon,b.lat,b.lon)?a:b);
   if(km(curLat,curLon,BR.lat,BR.lon)<300){
     try{
       if(!bomR||Date.now()-bomAt>4*60e3){const j=await fetch(BRAW+'radar.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});bomR=j;bomAt=Date.now()}
@@ -744,7 +757,7 @@ async function radar(){
   rvShow(z);
 }
 function bomShow(z){
-  const [p,R]=BRP[z],m=bomR.products&&bomR.products[p];
+  const [p,R]=BR.p[z],m=bomR.products&&bomR.products[p];
   if(!m||!m.frames.length)return false;
   const ts=m.frames.map(f=>new Date(Date.UTC(+f.t.slice(0,4),+f.t.slice(4,6)-1,+f.t.slice(6,8),+f.t.slice(8,10),+f.t.slice(10,12))));
   const lay=l=>m.layers.includes(l)?`<img src="${BRAW}${p}.${l}.png" alt="">`:'';
@@ -753,13 +766,13 @@ function bomShow(z){
   const el=$('bomRadar');
   el.innerHTML=['background','topography','catchments','range'].map(lay).join('')+
     m.frames.map(f=>`<img class="fr" src="${BRAW}${f.f}" alt="">`).join('')+lay('locations')+you;
-  el.hidden=false;$('radar').hidden=true;
+  el.hidden=false;$('radar').hidden=true;el.setAttribute('aria-label',`BOM rain radar, ${BR.n}, last half hour`);
   if(bomR.legend){$('rLegend').src=BRAW+bomR.legend;$('rLegend').hidden=false}
   const imgs=[...el.querySelectorAll('.fr')];
   clearInterval(rTimer);rLayers=imgs.map((im,k)=>({t:ts[k],on:v=>im.classList.toggle('on',v)}));rLoaded='';
   const age=(Date.now()-ts[ts.length-1])/6e4;
   $('rmsg').textContent=age>40?`BOM radar copy is ${Math.round(age)} minutes old (GitHub may be running late).`:'';
-  $('rsrc').innerHTML=`Radar: <a href="https://www.bom.gov.au/products/${p}.loop.shtml">Bureau of Meteorology</a>, Sydney (Terrey Hills), ${R} km. Pink dot = you. New picture every 5 min, copied here every 10 min.`;
+  $('rsrc').innerHTML=`Radar: <a href="https://www.bom.gov.au/products/${p}.loop.shtml">Bureau of Meteorology</a>, ${BR.n}, ${R} km. Pink dot = you. New picture every 5 min, copied here every 10 min.`;
   rIdx=rLayers.length-1;showR();startR();return true;
 }
 function rvShow(z){
