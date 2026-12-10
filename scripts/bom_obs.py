@@ -19,6 +19,10 @@ for sid in ids:
             rows = json.load(r)["observations"]["data"]
         row = next((x for x in rows if x.get("air_temp") is not None), rows[0])
         out[sid] = {k: row.get(k) for k in KEEP}
+        # this morning's 5:30 am reading (rows are newest first), for the app's Gym card
+        g = next((x for x in rows if str(x.get("local_date_time", "")).endswith("05:30am")), None)
+        if g:
+            out[sid]["at0530"] = {k: g.get(k) for k in ("local_date_time", "aifstime_utc", "air_temp")}
     except Exception as e:
         errs.append(f"{sid}: {e}")
     time.sleep(0.5)
