@@ -68,14 +68,17 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .w{color:#0a2540;font-weight:700}
 #tToday td.tp{font-weight:900;font-size:17px}
 @media (max-width:640px){
-  .panel:has(>.grid){padding:12px 10px}
-  .grid table{border-spacing:2px;font-size:13px}
-  .grid th,.grid td{min-width:35px;padding:3px 0}
-  .grid th.rh{min-width:0;width:50px;max-width:50px;padding-right:4px;font-size:12px;line-height:1.15;white-space:normal}
-  .grid td.dr svg{width:22px;height:22px}
-  .grid td.dr small{font-size:11px}
-  #tToday td.tp{font-size:16px}
+  .panel:has(>.grid){padding:12px 6px 12px 8px}
+  .grid table{border-spacing:1px;font-size:12px}
+  .grid th,.grid td{min-width:31px;padding:3px 0}
+  .grid th.rh{min-width:0;width:40px;max-width:40px;padding-right:2px;font-size:11px;line-height:1.1;white-space:normal}
+  .grid .lg{display:none}
+  .grid td.dr svg{width:20px;height:20px}
+  .grid td.dr small{font-size:10px}
+  .grid td.w{font-size:13px}
+  #tToday td.tp{font-size:15px}
 }
+.grid .sm{display:none}@media (max-width:640px){.grid .sm{display:inline}}
 .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel)}
 .days.rows{grid-template-columns:1fr;gap:6px}
@@ -625,7 +628,7 @@ function grid(tb,idx,hourly){
     row('Time',i=>`<td>${data.t[i].toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</td>`)+
     row('Sky',i=>{const k=skyOf(i);return k?`<td class="sky sky-${k[0]}" title="${k[1]}">${SKY[k[0]]}<span class="vh">${k[1]}</span></td>`:'<td>–</td>'})+
     row('Temp °C',i=>`<td class="w tp" style="background:${tcol(data.te[i])}${data.te[i]>=32?';color:#fff':''}">${Math.round(data.te[i])}</td>`)+
-    row('Direction',i=>`<td class="dr" title="${dname(data.di[i])}">${arrow(data.di[i],28)}<br><small>${dname(data.di[i])}</small></td>`)+
+    row('<span class="lg">Direction</span><span class="sm">Dir</span>',i=>`<td class="dr" title="${dname(data.di[i])}">${arrow(data.di[i],28)}<br><small>${dname(data.di[i])}</small></td>`)+
     row(`Wind ${U()}`,i=>`<td class="w" style="background:${col(data.sp[i])}">${Math.round(cv(data.sp[i]))}</td>`)+
     row(`Gust ${U()}`,i=>`<td class="w" style="background:${col(data.gu[i])}">${Math.round(cv(data.gu[i]))}</td>`)+
     row('Rain %',i=>`<td>${data.pr[i]??'–'}</td>`)+
