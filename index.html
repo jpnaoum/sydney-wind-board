@@ -56,8 +56,8 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .now strong{font-size:clamp(16px,3vw,24px);font-weight:600;white-space:nowrap}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:20px}
 .fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.fig.short{min-height:260px}
-.hscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding-bottom:4px}.fig.wide{width:1500px;min-height:300px}
+.fig.short{min-height:284px}
+.hscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding-bottom:4px}.fig.wide{width:1500px;min-height:324px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mut);margin-top:8px;align-items:center}
 .legend i{display:inline-block;width:26px;height:12px;border-radius:3px;vertical-align:-1px}
 .grid{overflow-x:auto;position:relative}
@@ -327,10 +327,26 @@ function moonSvg(p,r=11){
   const lit=`M0,${-r} A${r},${r} 0 0 1 0,${r} A${rx.toFixed(2)},${r} 0 0 ${k>0?0:1} 0,${-r}Z`;
   return `<svg width="${2*r+2}" height="${2*r+2}" viewBox="${-r-1} ${-r-1} ${2*r+2} ${2*r+2}" role="img" aria-label="${moonName(p)}"><circle r="${r}" fill="#24456b" stroke="#8fb4d6" stroke-width=".6"/><path d="${lit}" fill="#f3ecd2" transform="scale(${flip},1)"/></svg>`;
 }
+// exact time of a main phase (Meeus ch. 49): k whole = new, .25 first quarter, .5 full, .75 last quarter; good to a few minutes
+function phaseTime(k){
+  const T=k/1236.85,r=Math.PI/180,q=Math.round(((k%1)+1)%1*4)%4,E=1-.002516*T-.0000074*T*T;
+  const M=(2.5534+29.1053567*k-.0000014*T*T)*r,Mp=(201.5643+385.81693528*k+.0107582*T*T+.00001238*T*T*T)*r,F=(160.7108+390.67050284*k-.0016118*T*T)*r,Om=(124.7746-1.56375588*k+.0020672*T*T)*r,sn=Math.sin;
+  let jd=2451550.09766+29.530588861*k+.00015437*T*T,c;
+  if(q%2===0){const a=q?[-.40614,.17302,.01614,.01043,.00734,-.00515,.00209]:[-.40720,.17241,.01608,.01039,.00739,-.00514,.00208];
+    c=a[0]*sn(Mp)+a[1]*E*sn(M)+a[2]*sn(2*Mp)+a[3]*sn(2*F)+a[4]*E*sn(Mp-M)+a[5]*E*sn(Mp+M)+a[6]*E*E*sn(2*M)-.00111*sn(Mp-2*F)-.00057*sn(Mp+2*F)+.00056*E*sn(2*Mp+M)-.00042*sn(3*Mp)+.00042*E*sn(M+2*F)+.00038*E*sn(M-2*F)-.00024*E*sn(2*Mp-M)-.00017*sn(Om)}
+  else{c=-.62801*sn(Mp)+.17172*E*sn(M)-.01183*E*sn(Mp+M)+.00862*sn(2*Mp)+.00804*sn(2*F)+.00454*E*sn(Mp-M)+.00204*E*E*sn(2*M)-.0018*sn(Mp-2*F)-.0007*sn(Mp+2*F)-.0004*sn(3*Mp)-.00034*E*sn(2*Mp-M)+.00032*E*sn(M+2*F)+.00032*E*sn(M-2*F)-.00028*E*E*sn(Mp+2*M)+.00027*E*sn(2*Mp+M)-.00017*sn(Om);
+    const w=.00306-.00038*E*Math.cos(M)+.00026*Math.cos(Mp)-.00002*Math.cos(Mp-M)+.00002*Math.cos(Mp+M)+.00002*Math.cos(2*F);c+=q===1?w:-w}
+  return (jd+c-2440587.5)*864e5;
+}
+// main phases (new, first quarter, full, last quarter) between two times: [{t:Date,p:0|.25|.5|.75}]
+function phasesBetween(a,b){
+  const out=[];for(let k=Math.floor((a-NEW0)/864e5/SYN*4)/4-.25;;k+=.25){const t=phaseTime(k);if(t>b)break;if(t>=a)out.push({t:new Date(t),p:((k%1)+1)%1})}
+  return out;
+}
+const PHN={0:'New moon',.25:'First quarter',.5:'Full moon',.75:'Last quarter'};
 function moonList(){
-  const now=Date.now(),n0=Math.floor((now-NEW0)/864e5/SYN),out=[];
-  for(let n=n0;out.length<8;n+=0.25){const t=NEW0+n*SYN*864e5;if(t>now-864e5)out.push({t:new Date(t),p:((n%1)+1)%1})}
-  $('moons').innerHTML=out.map(m=>`<div>${moonSvg(m.p,14)}<span><b>${esc(moonName(m.p))}</b><small>${esc(fmtD(m.t,{weekday:'short',day:'numeric',month:'short'}))}</small></span></div>`).join('');
+  const now=Date.now(),out=phasesBetween(now-864e5,now+150*864e5).slice(0,8);
+  $('moons').innerHTML=out.map(m=>`<div>${moonSvg(m.p,14)}<span><b>${esc(PHN[m.p])}</b><small>${esc(fmtD(m.t,{weekday:'short',day:'numeric',month:'short'}))}</small></span></div>`).join('');
 }
 const getPos=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('none'));navigator.geolocation.getCurrentPosition(p=>ok(p.coords),no,{enableHighAccuracy:false,timeout:10000,maximumAge:600000})});
 const RAMP=[[0,'#bfe3fb'],[5,'#8fd3ff'],[10,'#6fdcb0'],[15,'#c3e65a'],[20,'#f6d743'],[25,'#f59e3b'],[30,'#ec5b3a'],[35,'#d23a78'],[40,'#9b4fd0']];
@@ -570,7 +586,7 @@ function renderNow(){
 // Today: tide curve (right axis, m) with one wind arrow per hour placed at its speed (left axis); red above 25 kn
 function drawTideWind(s,i0,i1,step=1){
   const W=s.clientWidth,H=s.clientHeight;if(!W||!data)return;
-  const pl=34,pr=36,pt=26,pb=24,n=i1-i0,iw=W-pl-pr,ih=H-pt-pb;if(n<2)return;
+  const pl=34,pr=36,pt=50,pb=24,n=i1-i0,iw=W-pl-pr,ih=H-pt-pb;if(n<2)return;
   const T=data.t.slice(i0,i1),SP=data.sp.slice(i0,i1),DI=data.di.slice(i0,i1),SL=(data.sl||[]).slice(i0,i1);
   const x=i=>pl+(i+.5)/n*iw,top=Math.max(30,Math.ceil(Math.max(...SP)/10)*10+5),y=v=>pt+ih-(v/top)*ih;
   const tv=SL.filter(v=>v!=null),hasT=tv.length>2,tmax=hasT?Math.max(1,Math.ceil(Math.max(...tv.map(Math.abs))*2)/2):1,ty=v=>pt+ih/2-(v/tmax)*(ih/2);
@@ -598,7 +614,24 @@ function drawTideWind(s,i0,i1,step=1){
     o+=`<g transform="translate(${x(i).toFixed(1)},${y(v).toFixed(1)}) rotate(${DI[i]+180})"><path d="M0,${-as/2} L${as*.3},${as/2} L0,${as*.28} L${-as*.3},${as/2}Z" fill="${c}"><title>${hm(T[i])}: ${dname(DI[i])} ${Math.round(cv(v))} ${U()}</title></path></g>`});
   if(step>1)T.forEach((d,i)=>{if(d.getHours()===0){const lx=x(i)-iw/n/2;o+=`<line x1="${lx}" x2="${lx}" y1="${pt}" y2="${pt+ih}" stroke="var(--line)"/>`;if(iw>900)for(let v=10;v<=top;v+=10)o+=`<text x="${lx+3}" y="${y(v)-2}" font-size="9" fill="var(--mut)">${Math.round(cv(v))}</text>`}if(d.getHours()===12)o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">${d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric'})}</text>`;if(iw>900&&d.getHours()%6===0&&d.getHours())o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="10" fill="var(--mut)">${d.getHours()===12?'':d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</text>`});
   if(step===1)T.forEach((d,i)=>{const h=d.getHours();if(h%3===0)o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</text>`});
+  o+=moonStrip(T,n,pl,iw,pt,ih,step);
   s.innerHTML=o;
+}
+// moon strip along the top of the wind and tide chart: the moon each day, and a marked line where a main phase falls
+function moonStrip(T,n,pl,iw,pt,ih,step){
+  const t0=+T[0]-18e5,t1=+T[n-1]+18e5,tx=t=>pl+((t-t0)/(t1-t0))*iw,my=15,lit=p=>Math.round((1-Math.cos(2*Math.PI*p))/2*100);
+  const ic=(p,cx,r,tip)=>moonSvg(p,r).replace('<svg ',`<svg x="${(cx-r-1).toFixed(1)}" y="${my-r-1}" `).replace('</svg>',`<title>${esc(tip)}</title></svg>`);
+  const ev=phasesBetween(t0,t1),cw=6.2;let o='',busy=[];
+  for(const e of ev){const ex=tx(+e.t),lab=`${PHN[e.p]} ${step>1?e.t.toLocaleDateString('en-AU',{weekday:'short'})+' ':''}${tfmt(e.t)}`,lw=lab.length*cw,right=ex+12+lw<pl+iw;
+    o+=`<line x1="${ex.toFixed(1)}" x2="${ex.toFixed(1)}" y1="${my+10}" y2="${pt+ih}" stroke="#8a7a3a" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>`+ic(e.p,ex,9,lab);
+    o+=`<text x="${(right?ex+12:ex-12).toFixed(1)}" y="${my+4}" text-anchor="${right?'start':'end'}" font-size="11" font-weight="600" fill="var(--ink)">${esc(lab)}</text>`;
+    busy.push(right?[ex-24,ex+14+lw]:[ex-14-lw,ex+24])}
+  const free=(a,b)=>!busy.some(([c,d])=>a<d&&b>c);
+  if(step>1){T.forEach((d,i)=>{if(d.getHours()!==12)return;const cx=tx(+d),mp=moonP(d);if(free(cx-9,cx+9))o+=ic(mp,cx,7,`${d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric'})}: ${moonName(mp)}, ${lit(mp)}% lit`)})}
+  else{const mp=moonP(new Date()),lab=`${moonName(mp)}, ${lit(mp)}% lit`;
+    if(free(pl-2,pl+22+lab.length*cw))o+=ic(mp,pl+8,8,lab)+`<text x="${pl+20}" y="${my+4}" font-size="11" fill="var(--mut)">${esc(lab)}</text>`;
+    else if(free(pl-2,pl+18))o+=ic(mp,pl+8,8,lab)}
+  return o;
 }
 function drawWind(s,i0,i1,step){
   const W=s.clientWidth,H=s.clientHeight;if(!W||!data)return;
