@@ -211,7 +211,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="panel">
       <h2 id="todayh">Wind and tide today</h2>
       <div class="fig short"><svg id="sToday" role="img" aria-label="Today's tide height with hourly wind arrows"></svg></div>
-      <p class="note">Arrows show where the wind blows to, one per hour. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 25 kn. Blue shading is the tide (right scale, metres above or below mean sea level). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides. A double-size moon marks the day the Moon is closest to Earth, which also lifts the tides; with a sun beside it too, expect king tides.</p>
+      <p class="note">Arrows show where the wind blows to, one per hour. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 15 mph (13 kn, 24 km/h). Blue shading is the tide (right scale, metres above or below mean sea level). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides. A double-size moon marks the day the Moon is closest to Earth, which also lifts the tides; with a sun beside it too, expect king tides.</p>
     </div>
     <div class="srcwrap">
       <div class="panel">
@@ -235,7 +235,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
       <h2>Wind and tide, next 7 days</h2>
       <div class="hscroll"><div class="fig wide"><svg id="sWeek" role="img" aria-label="Tide height with wind arrows every 2 hours, next 7 days"></svg></div></div>
       <p class="note" style="margin-top:4px">Swipe the chart sideways to see all 7 days.</p>
-      <p class="note">Arrows show where the wind blows to, every 2 hours. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 25 kn. Blue shading is the tide (right scale, metres above or below mean sea level). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides. A double-size moon marks the day the Moon is closest to Earth, which also lifts the tides; with a sun beside it too, expect king tides.</p>
+      <p class="note">Arrows show where the wind blows to, every 2 hours. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 15 mph (13 kn, 24 km/h). Blue shading is the tide (right scale, metres above or below mean sea level). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides. A double-size moon marks the day the Moon is closest to Earth, which also lifts the tides; with a sun beside it too, expect king tides.</p>
     </div>
     <div class="panel"><h2>Every 3 hours</h2><div class="grid"><table id="tWeek"></table></div></div>
   </section>
@@ -373,6 +373,7 @@ const TRAMP=[[-99,'#5b8def'],[8,'#7fb2f0'],[12,'#a5d8ff'],[16,'#bfe8c9'],[20,'#f
 const tcol=t=>{let c=TRAMP[0][1];for(const [v,h] of TRAMP)if(t>=v)c=h;return c};
 const cv=k=>st.unit==='kn'?k:k*1.852;
 const U=()=>st.unit==='kn'?'kn':'km/h';
+const RED_KN=15/1.15078; // wind arrows turn red above 15 mph (about 13 kn)
 const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const dname=d=>DIRS[Math.round(d/22.5)%16];
 const arrow=(d,s=16)=>`<svg width="${s}" height="${s}" viewBox="-8 -8 16 16"><g transform="rotate(${d+180})"><path d="M0,-7 L4.5,5 L0,2.5 L-4.5,5Z" fill="currentColor"/></g></svg>`;
@@ -596,7 +597,7 @@ function renderNow(){
   $('now').innerHTML=cells.map(([a,b])=>`<div><small>${esc(b)}</small><strong>${esc(a)}</strong></div>`).join('');
 }
 
-// Today: tide curve (right axis, m) with one wind arrow per hour placed at its speed (left axis); red above 25 kn
+// Today: tide curve (right axis, m) with one wind arrow per hour placed at its speed (left axis); red above 15 mph
 function drawTideWind(s,i0,i1,step=1){
   const W=s.clientWidth,H=s.clientHeight;if(!W||!data)return;
   const pl=34,pr=36,pt=50,pb=24,n=i1-i0,iw=W-pl-pr,ih=H-pt-pb;if(n<2)return;
@@ -623,7 +624,7 @@ function drawTideWind(s,i0,i1,step=1){
       for(let k=0;k<P.length-1;k++){const p0=P[k-1]||P[k],p1=P[k],p2=P[k+1],p3=P[k+2]||p2;
         d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`}
       o+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-opacity=".55" stroke-linejoin="round"/>`}}
-  SP.forEach((v,i)=>{if(step>1&&T[i].getHours()%step)return;const c=v>25?'#e5243b':'var(--ink)';
+  SP.forEach((v,i)=>{if(step>1&&T[i].getHours()%step)return;const c=v>RED_KN?"#e5243b":"var(--ink)";
     o+=`<g transform="translate(${x(i).toFixed(1)},${y(v).toFixed(1)}) rotate(${DI[i]+180})"><path d="M0,${-as/2} L${as*.3},${as/2} L0,${as*.28} L${-as*.3},${as/2}Z" fill="${c}"><title>${hm(T[i])}: ${dname(DI[i])} ${Math.round(cv(v))} ${U()}</title></path></g>`});
   if(step>1)T.forEach((d,i)=>{if(d.getHours()===0){const lx=x(i)-iw/n/2;o+=`<line x1="${lx}" x2="${lx}" y1="${pt}" y2="${pt+ih}" stroke="var(--line)"/>`;if(iw>900)for(let v=10;v<=top;v+=10)o+=`<text x="${lx+3}" y="${y(v)-2}" font-size="9" fill="var(--mut)">${Math.round(cv(v))}</text>`}if(d.getHours()===12)o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">${d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric'})}</text>`;if(iw>900&&d.getHours()%6===0&&d.getHours())o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="10" fill="var(--mut)">${d.getHours()===12?'':d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</text>`});
   if(step===1)T.forEach((d,i)=>{const h=d.getHours();if(h%3===0)o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</text>`});
