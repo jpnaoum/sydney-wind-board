@@ -211,7 +211,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="panel">
       <h2 id="todayh">Wind and tide today</h2>
       <div class="fig short"><svg id="sToday" role="img" aria-label="Today's tide height with hourly wind arrows"></svg></div>
-      <p class="note">Arrows show where the wind blows to, one per hour. The higher the arrow, the stronger the wind (left scale). Arrows turn red from 4 kn (7 km/h), when small wavelets start to appear on the water. Blue shading is the tide (right scale, metres above or below mean sea level). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides. A double-size moon marks the day the Moon is closest to Earth, which also lifts the tides; with a sun beside it too, expect king tides.</p>
+      <p class="note">Arrows show where the wind blows to, one per hour. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 10 km/h (5 kn), when small wavelets are on the water. Blue shading is the tide (right scale, metres above or below mean sea level). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides. A double-size moon marks the day the Moon is closest to Earth, which also lifts the tides; with a sun beside it too, expect king tides.</p>
     </div>
     <div class="srcwrap">
       <div class="panel">
@@ -235,7 +235,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
       <h2>Wind and tide, next 7 days</h2>
       <div class="hscroll"><div class="fig wide"><svg id="sWeek" role="img" aria-label="Tide height with wind arrows every 2 hours, next 7 days"></svg></div></div>
       <p class="note" style="margin-top:4px">Swipe the chart sideways to see all 7 days.</p>
-      <p class="note">Arrows show where the wind blows to, every 2 hours. The higher the arrow, the stronger the wind (left scale). Arrows turn red from 4 kn (7 km/h), when small wavelets start to appear on the water. Blue shading is the tide (right scale, metres above or below mean sea level). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides. A double-size moon marks the day the Moon is closest to Earth, which also lifts the tides; with a sun beside it too, expect king tides.</p>
+      <p class="note">Arrows show where the wind blows to, every 2 hours. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 10 km/h (5 kn), when small wavelets are on the water. Blue shading is the tide (right scale, metres above or below mean sea level). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides. A double-size moon marks the day the Moon is closest to Earth, which also lifts the tides; with a sun beside it too, expect king tides.</p>
     </div>
     <div class="panel"><h2>Every 3 hours</h2><div class="grid"><table id="tWeek"></table></div></div>
   </section>
@@ -373,7 +373,7 @@ const TRAMP=[[-99,'#5b8def'],[8,'#7fb2f0'],[12,'#a5d8ff'],[16,'#bfe8c9'],[20,'#f
 const tcol=t=>{let c=TRAMP[0][1];for(const [v,h] of TRAMP)if(t>=v)c=h;return c};
 const cv=k=>st.unit==='kn'?k:k*1.852;
 const U=()=>st.unit==='kn'?'kn':'km/h';
-const RED_KN=3.5; // wind arrows turn red from 4 kn (7 km/h): Beaufort force 2, when small wavelets start to appear on the water
+const RED_KN=10/1.852; // wind arrows turn red above 10 km/h (about 5 kn), when small wavelets are on the water
 const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const dname=d=>DIRS[Math.round(d/22.5)%16];
 const arrow=(d,s=16)=>`<svg width="${s}" height="${s}" viewBox="-8 -8 16 16"><g transform="rotate(${d+180})"><path d="M0,-7 L4.5,5 L0,2.5 L-4.5,5Z" fill="currentColor"/></g></svg>`;
@@ -597,7 +597,7 @@ function renderNow(){
   $('now').innerHTML=cells.map(([a,b])=>`<div><small>${esc(b)}</small><strong>${esc(a)}</strong></div>`).join('');
 }
 
-// Today: tide curve (right axis, m) with one wind arrow per hour placed at its speed (left axis); red from 4 kn (small wavelets)
+// Today: tide curve (right axis, m) with one wind arrow per hour placed at its speed (left axis); red above 10 km/h (small wavelets)
 function drawTideWind(s,i0,i1,step=1){
   const W=s.clientWidth,H=s.clientHeight;if(!W||!data)return;
   const pl=34,pr=36,pt=50,pb=24,n=i1-i0,iw=W-pl-pr,ih=H-pt-pb;if(n<2)return;
