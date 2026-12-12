@@ -211,7 +211,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="panel">
       <h2 id="todayh">Wind and tide today</h2>
       <div class="fig short"><svg id="sToday" role="img" aria-label="Today's tide height with hourly wind arrows"></svg></div>
-      <p class="note">Arrows show where the wind blows to, one per hour. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 25 kn. Blue shading is the tide (right scale, metres above or below mean sea level).</p>
+      <p class="note">Arrows show where the wind blows to, one per hour. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 25 kn. Blue shading is the tide (right scale, metres above or below mean sea level). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides.</p>
     </div>
     <div class="srcwrap">
       <div class="panel">
@@ -235,7 +235,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
       <h2>Wind and tide, next 7 days</h2>
       <div class="hscroll"><div class="fig wide"><svg id="sWeek" role="img" aria-label="Tide height with wind arrows every 2 hours, next 7 days"></svg></div></div>
       <p class="note" style="margin-top:4px">Swipe the chart sideways to see all 7 days.</p>
-      <p class="note">Arrows show where the wind blows to, every 2 hours. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 25 kn. Blue shading is the tide (right scale, metres above or below mean sea level).</p>
+      <p class="note">Arrows show where the wind blows to, every 2 hours. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 25 kn. Blue shading is the tide (right scale, metres above or below mean sea level). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides.</p>
     </div>
     <div class="panel"><h2>Every 3 hours</h2><div class="grid"><table id="tWeek"></table></div></div>
   </section>
@@ -344,6 +344,10 @@ function phasesBetween(a,b){
   return out;
 }
 const PHN={0:'New moon',.25:'First quarter',.5:'Full moon',.75:'Last quarter'};
+// Sun and Moon pulling in line (spring tides): from a day before a new or full moon to about 2 days after, when the biggest tides come
+const springAt=t=>phasesBetween(+t-2.5*864e5,+t+1.5*864e5).some(e=>e.p===0||e.p===.5);
+const sunSvg=(cx,cy,r=5,tip='')=>`<g transform="translate(${cx.toFixed(1)},${cy})"><title>${tip}</title>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="0" y1="${-r-1.5}" x2="0" y2="${-r-3.5}" stroke="#f2a900" stroke-width="1.4" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}<circle r="${r}" fill="#ffc83d" stroke="#f2a900" stroke-width=".8"/></g>`;
+const PULL='Sun and Moon pulling together: bigger tides';
 function moonList(){
   const now=Date.now(),out=phasesBetween(now-864e5,now+150*864e5).slice(0,8);
   $('moons').innerHTML=out.map(m=>`<div>${moonSvg(m.p,14)}<span><b>${esc(PHN[m.p])}</b><small>${esc(fmtD(m.t,{weekday:'short',day:'numeric',month:'short'}))}</small></span></div>`).join('');
@@ -622,15 +626,17 @@ function moonStrip(T,n,pl,iw,pt,ih,step){
   const t0=+T[0]-18e5,t1=+T[n-1]+18e5,tx=t=>pl+((t-t0)/(t1-t0))*iw,my=15,lit=p=>Math.round((1-Math.cos(2*Math.PI*p))/2*100);
   const ic=(p,cx,r,tip)=>moonSvg(p,r).replace('<svg ',`<svg x="${(cx-r-1).toFixed(1)}" y="${my-r-1}" `).replace('</svg>',`<title>${esc(tip)}</title></svg>`);
   const ev=phasesBetween(t0,t1),cw=6.2;let o='',busy=[];
-  for(const e of ev){const ex=tx(+e.t),lab=`${PHN[e.p]} ${step>1?e.t.toLocaleDateString('en-AU',{weekday:'short'})+' ':''}${tfmt(e.t)}`,lw=lab.length*cw,right=ex+12+lw<pl+iw;
+  for(const e of ev){const sp=e.p===0||e.p===.5,ex=tx(+e.t),lab=`${PHN[e.p]} ${step>1?e.t.toLocaleDateString('en-AU',{weekday:'short'})+' ':''}${tfmt(e.t)}`,lw=lab.length*cw+(sp?14:0),right=ex+12+lw<pl+iw;
     o+=`<line x1="${ex.toFixed(1)}" x2="${ex.toFixed(1)}" y1="${my+10}" y2="${pt+ih}" stroke="#8a7a3a" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>`+ic(e.p,ex,9,lab);
-    o+=`<text x="${(right?ex+12:ex-12).toFixed(1)}" y="${my+4}" text-anchor="${right?'start':'end'}" font-size="11" font-weight="600" fill="var(--ink)">${esc(lab)}</text>`;
-    busy.push(right?[ex-24,ex+14+lw]:[ex-14-lw,ex+24])}
+    const lx=right?ex+12+(sp?14:0):ex-12;if(sp)o+=sunSvg(ex+19,my,4.5,PULL);
+    o+=`<text x="${lx.toFixed(1)}" y="${my+4}" text-anchor="${right?'start':'end'}" font-size="11" font-weight="600" fill="var(--ink)">${esc(lab)}</text>`;
+    busy.push(right?[ex-24,ex+14+lw]:[ex-14-lw,ex+(sp?30:24)])}
   const free=(a,b)=>!busy.some(([c,d])=>a<d&&b>c);
-  if(step>1){T.forEach((d,i)=>{if(d.getHours()!==12)return;const cx=tx(+d),mp=moonP(d);if(free(cx-9,cx+9))o+=ic(mp,cx,7,`${d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric'})}: ${moonName(mp)}, ${lit(mp)}% lit`)})}
-  else{const mp=moonP(new Date()),lab=`${moonName(mp)}, ${lit(mp)}% lit`;
-    if(free(pl-2,pl+22+lab.length*cw))o+=ic(mp,pl+8,8,lab)+`<text x="${pl+20}" y="${my+4}" font-size="11" fill="var(--mut)">${esc(lab)}</text>`;
-    else if(free(pl-2,pl+18))o+=ic(mp,pl+8,8,lab)}
+  if(step>1){T.forEach((d,i)=>{if(d.getHours()!==12)return;const cx=tx(+d),mp=moonP(d),sp=springAt(d),dl=`${d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric'})}: ${moonName(mp)}, ${lit(mp)}% lit`;
+    if(sp&&free(cx-9,cx+22))o+=ic(mp,cx,7,dl)+sunSvg(cx+14,my,4,`${dl}. ${PULL}`);else if(free(cx-9,cx+9))o+=ic(mp,cx,7,dl)})}
+  else{const mp=moonP(new Date()),sp=springAt(new Date()),lab=`${moonName(mp)}, ${lit(mp)}% lit`,sx=sp?14:0;
+    if(free(pl-2,pl+22+sx+lab.length*cw))o+=ic(mp,pl+8,8,lab)+(sp?sunSvg(pl+23,my,4.5,PULL):'')+`<text x="${pl+20+sx}" y="${my+4}" font-size="11" fill="var(--mut)">${esc(lab)}</text>`;
+    else if(free(pl-2,pl+18+sx))o+=ic(mp,pl+8,8,lab)+(sp?sunSvg(pl+23,my,4.5,PULL):'')}
   return o;
 }
 function drawWind(s,i0,i1,step){
