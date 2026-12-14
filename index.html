@@ -104,6 +104,8 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
 .chart img{width:100%;border-radius:10px;background:#fff;display:block;min-height:120px}
 .radar{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#d9e3ea}
+.windy{position:relative;aspect-ratio:4/5;max-height:560px;width:100%;border-radius:10px;overflow:hidden;background:#d9e3ea}
+.windy iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .bomr{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#bcd3e0}
 .bomr img{position:absolute;inset:0;width:100%;height:100%;min-height:0;border-radius:0;background:none}
 .bomr .fr{opacity:0}.bomr .fr.on{opacity:1}
@@ -194,6 +196,11 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="hero" id="hero"></div>
     <div class="now" id="now"></div>
     <div class="panel"><h2>Hour by hour</h2><div class="grid"><table id="tToday"></table></div></div>
+    <div class="panel chart" id="windyPanel">
+      <h2>Wind map (Windy)</h2>
+      <div class="windy"><iframe id="windy" title="Windy live wind map" loading="lazy" allowfullscreen></iframe></div>
+      <p class="note">Live wind map from <a href="https://www.windy.com/">Windy.com</a>, centred on your location. Drag or pinch to move around; the slider at the bottom plays the forecast.</p>
+    </div>
     <div class="panel chart" id="radPanel">
       <h2>Rain radar</h2>
       <div class="bomr" id="bomRadar" role="img" aria-label="BOM rain radar, Sydney (Terrey Hills), last half hour" hidden></div>
@@ -423,7 +430,7 @@ async function load(){
     try{const c=await getPos();L={n:'My location',lat:+c.latitude.toFixed(3),lon:+c.longitude.toFixed(3)}}
     catch(e){L=LOCS[1];gpsMsg='Location not available here (permission denied or unsupported), showing Sydney Harbour. '}
   }
-  curLat=L.lat;curLon=L.lon;setTimeout(radar,0);const au=inAU(L.lat,L.lon),ns=nearest(L.lat,L.lon);L.st=au&&ns.d<60?ns.id:null;
+  curLat=L.lat;curLon=L.lon;setTimeout(radar,0);windy(L.lat,L.lon);const au=inAU(L.lat,L.lon),ns=nearest(L.lat,L.lon);L.st=au&&ns.d<60?ns.id:null;
   if(L.gps!==true&&L.n==='My location')L.n=au?'My location':`My location (${L.lat.toFixed(2)}, ${L.lon.toFixed(2)})`;
   $('synPanel').hidden=!au;$('outPanel').hidden=!au;
   const model=au?st.model:'best_match';nearSyd=au&&km(L.lat,L.lon,-33.897,151.179)<60;if(!au)gpsMsg+='Outside Australia: using the best local forecast model worldwide. ';
@@ -776,6 +783,12 @@ function route(){
   render();
 }
 window.addEventListener('hashchange',route);
+
+// Windy's free official embed (logo and visuals must stay unmodified; personal, non-commercial use).
+function windy(lat,lon){
+  const f=$('windy'),u='https://embed.windy.com/embed2.html?'+new URLSearchParams({lat,lon,detailLat:lat,detailLon:lon,width:650,height:450,zoom:9,level:'surface',overlay:'wind',product:'ecmwf',menu:'',message:'true',marker:'true',calendar:'now',pressure:'true',type:'map',location:'coordinates',detail:'',metricWind:'km/h',metricTemp:'\u00b0C',radarRange:'-1'});
+  if(f.src!==u)f.src=u;
+}
 
 // Rain radar. Near Sydney: the real BOM Terrey Hills radar, copied to GitHub every 10 min
 // by .github/workflows/bom-radar.yml (phones can't load BOM radar directly).
