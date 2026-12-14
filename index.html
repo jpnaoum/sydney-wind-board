@@ -123,9 +123,9 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 #warns:empty{display:none}
 .bcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px 10px}
 .bcard h2{font-size:13px;margin:0 0 6px;letter-spacing:.02em;text-transform:uppercase;color:var(--mut);font-weight:600}
-.brow{display:grid;grid-template-columns:repeat(4,64px);gap:8px}
+.bgs{display:flex;gap:10px}.bg{display:flex;flex-direction:column;gap:3px}.bg>small{font-size:11px;color:var(--mut);font-weight:600}.brow{display:flex;gap:5px}.brow .bt{width:50px}
 .bt{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;border:1.5px solid}
-.bt svg{width:28px;height:28px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bt svg{width:24px;height:24px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .bt em{font-style:normal;font-size:12px;font-weight:700;line-height:1.1}
 .bt.gym{background:linear-gradient(160deg,#ffd6a5,#f7a6a0 60%,#c9a0dc);border-color:#e58a7a;color:#4a1a2a}.bt.gym svg{stroke:#7a2a3a}
 .bt.umb{background:#e3effb;border-color:#a9cbee;color:#0c2a4a}.bt.umb svg{stroke:#2e5f8f}
@@ -542,26 +542,33 @@ function at(t){ // interpolate hourly values at time t
 const BIC={
  gym:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/><path d="M2 19.5h20" opacity=".5"/><path d="M9 19.5a3 3 0 0 1 6 0" opacity=".7"/>',
  umb:'<path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v7a2 2 0 0 0 4 0"/>',
+ pants:'<path d="M6 3h12l1 18h-5l-2-11-2 11H5z"/><path d="M6 6h12" opacity=".6"/>',
  jumper:'<path d="M8 3l-5 4 2.5 4L7 10v11h10V10l1.5 1 2.5-4-5-4a4 4 0 0 1-8 0z"/><path d="M7 18h10" opacity=".6"/>'};
 // small squares: icon and Yes / No (details in the tooltip / screen reader label)
-const btile=(cls,ic,lab,v,sm,need,off)=>`<div class="bt ${cls}${off?' off':''}" title="${esc(`${lab} ${sm}: ${v}, ${need}`)}" aria-label="${esc(`${lab} ${sm}: ${v}, ${need}`)}"><svg viewBox="0 0 24 24" aria-hidden="true">${BIC[ic]}</svg><em>${off?'No':need==='Jumper + pants'?'Yes + pants':'Yes'}</em></div>`;
+const btile=(cls,ic,lab,v,sm,need,off)=>`<div class="bt ${cls}${off?' off':''}" title="${esc(`${lab} ${sm}: ${v}, ${need}`)}" aria-label="${esc(`${lab} ${sm}: ${v}, ${need}`)}"><svg viewBox="0 0 24 24" aria-hidden="true">${BIC[ic]}</svg><em>${off?'No':'Yes'}</em></div>`;
+function rainPeak(from,to){ // highest rain chance between two times
+  const ix=data.t.map((_,i)=>i).filter(i=>data.t[i]>=from&&data.t[i]<=to);if(!ix.length)return null;
+  const pk=Math.max(...ix.map(i=>data.pr[i]??0)),first=ix.find(i=>(data.pr[i]??0)>=50);return {pk,first,ix};
+}
 function bring(){
-  const now=new Date(),t=[];
-  // gym 5:30: until 9 am keep this morning (BOM's real 5:30 reading once it's in), then tomorrow's forecast
+  const now=new Date(),M=[],D=[],E=[],day0=d=>d.getDate()===now.getDate()?'today':d.getDate()===new Date(now.getTime()+864e5).getDate()?'tomorrow':fmtD(d,{weekday:'short'});
+  // morning (gym 5:30): until 9 am keep this morning (BOM's real 5:30 reading once it's in), then tomorrow's forecast
   const r=ROUTINE[0],g=new Date(now);g.setHours(r.h,r.m,0,0);
   const keep=g<=now&&now.getHours()<9&&data.gym;if(g<=now&&!keep)g.setDate(g.getDate()+1);const v=at(g);
-  if(v){const tv=Math.round(keep?data.gym.temp:v.te);
-    const day=keep?'this morning':g.getDate()===now.getDate()?'today':g.getDate()===new Date(now.getTime()+864e5).getDate()?'tomorrow':fmtD(g,{weekday:'short'});
-    t.push(btile('gym','gym','Gym 5:30',tv+'°',day,tv<12?'Jumper + pants':tv<JUMPER?'Jumper':'Shorts OK',tv>=JUMPER))}
-  // umbrella: rest of today (or next 12 h late in the day), rain chance >= 50%
-  const ni=nowIdx(),t0=data.t[ni],end=new Date(t0);end.setHours(23,0,0,0);if(end-t0<6*3600e3)end.setTime(t0.getTime()+12*3600e3);
-  const ix=[];for(let i=ni;i<data.t.length&&data.t[i]<=end;i++)ix.push(i);
-  if(ix.length){const pk=Math.max(...ix.map(i=>data.pr[i]??0)),wet=pk>=50,first=ix.find(i=>(data.pr[i]??0)>=50);
-    t.push(btile('umb','umb','Umbrella',pk+'%',wet?(first===ni?'rain now':'from '+hm(data.t[first])):'peak chance',wet?'Bring':'No',!wet))}
-  // jumpers: lowest temperature up to 9 pm and up to 11 pm
+  if(v){const tv=Math.round(keep?data.gym.temp:v.te),day=keep?'this morning':day0(g);
+    M.push(btile('gym','jumper','Jumper 5:30am',tv+'°',day,tv<JUMPER?'Yes':'No',tv>=JUMPER));
+    M.push(btile('gym','pants','Long pants 5:30am',tv+'°',day,tv<12?'Yes':'No',tv>=12))}
+  // daytime umbrella: now (or 7 am) until 5 pm; after 5 pm it looks at tomorrow
+  const d1=new Date(now),d2=new Date(now);d2.setHours(17,0,0,0);
+  if(d2<=now){d1.setDate(d1.getDate()+1);d1.setHours(7,0,0,0);d2.setDate(d2.getDate()+1)}else d1.setTime(now.getTime()-3599e3);
+  const u=rainPeak(d1,d2);if(u){const wet=u.pk>=50;D.push(btile('umb','umb','Umbrella daytime',u.pk+'%',day0(d2)+' until 5pm',wet?'Yes':'No',!wet))}
+  // evening: jumper up to 9 pm, jumper up to 11 pm, umbrella 5-11 pm
   for(const [h,cls,lab] of [[21,'eve','up to 9pm'],[23,'ngt','up to 11pm']]){const e=lowTo(h);if(!e)continue;
-    const tv=Math.round(data.te[e.lo]);t.push(btile(cls,'jumper','Jumper',tv+'°',e.day==='tonight'?lab:e.day+' '+lab,tv<JUMPER?'Bring':'No',tv>=JUMPER))}
-  return t.length?`<div class="bcard"><h2>Bring</h2><div class="brow">${t.join('')}</div></div>`:'';
+    const tv=Math.round(data.te[e.lo]);E.push(btile(cls,'jumper','Jumper',tv+'°',e.day==='tonight'?lab:e.day+' '+lab,tv<JUMPER?'Yes':'No',tv>=JUMPER))}
+  const e1=new Date(now),e2=new Date(now);e1.setHours(17,0,0,0);e2.setHours(23,0,0,0);if(e2<=now){e1.setDate(e1.getDate()+1);e2.setDate(e2.getDate()+1)}
+  const ue=rainPeak(e1<now?new Date(now.getTime()-3599e3):e1,e2);if(ue){const wet=ue.pk>=50;E.push(btile('ngt','umb','Umbrella evening',ue.pk+'%',(e2.getDate()===now.getDate()?'tonight':day0(e2))+' 5-11pm',wet?'Yes':'No',!wet))}
+  const grp=(n,a)=>a.length?`<div class="bg"><small>${n}</small><div class="brow">${a.join('')}</div></div>`:'';
+  return M.length+D.length+E.length?`<div class="bcard"><h2>Bring</h2><div class="bgs">${grp('Morning',M)}${grp('Day',D)}${grp('Evening',E)}</div></div>`:'';
 }
 function alerts(){
   const ni=nowIdx(),now=data.t[ni],end=new Date(now);end.setHours(23,0,0,0);
