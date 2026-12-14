@@ -120,7 +120,18 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .al{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px;background:var(--panel);border:1px solid var(--line)}
 .al.warn{background:light-dark(#fff4e5,#3a2a12);border-color:#f59e3b}
 .al.rain{background:light-dark(#e8f3ff,#123a5c);border-color:#3b8fd9}
-#warns:empty{display:none}.wrow{display:flex;gap:6px;flex-wrap:wrap}
+#warns:empty{display:none}
+.bcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px 10px}
+.bcard h2{font-size:13px;margin:0 0 6px;letter-spacing:.02em;text-transform:uppercase;color:var(--mut);font-weight:600}
+.brow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.bt{border-radius:12px;padding:6px 3px 7px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;border:1.5px solid}
+.bt svg{width:30px;height:30px;margin-bottom:1px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bt b{font-size:12px;white-space:nowrap}.bt .v{font-size:18px;font-weight:700;line-height:1.1}.bt small{font-size:10.5px;line-height:1.2;opacity:.9}.bt em{font-style:normal;font-size:11px;font-weight:700;margin-top:2px;line-height:1.2}
+.bt.gym{background:linear-gradient(160deg,#ffd6a5,#f7a6a0 60%,#c9a0dc);border-color:#e58a7a;color:#4a1a2a}.bt.gym svg{stroke:#7a2a3a}
+.bt.umb{background:#e3effb;border-color:#a9cbee;color:#0c2a4a}.bt.umb svg{stroke:#2e5f8f}
+.bt.eve{background:#3b6fb6;border-color:#2a5a9c;color:#fff}.bt.eve svg{stroke:#e3f0fc}
+.bt.ngt{background:#0f2a52;border-color:#081a36;color:#fff}.bt.ngt svg{stroke:#cfe0f5}
+.bt.off{opacity:.38;filter:saturate(.5)}.wrow{display:flex;gap:6px;flex-wrap:wrap}
 .wc{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:46px;padding:4px 6px;border-radius:10px;font-family:inherit;font-size:11px;font-weight:600;line-height:1.2;cursor:pointer}
 .wc svg{width:22px;height:22px;margin:0}.wc.r{background:light-dark(#fde8e8,#4a1518);border:1.5px solid #d92d2d;color:light-dark(#b01c1c,#ff8a8a)}
 .wc.a{background:light-dark(#fff4e5,#3a2a12);border:1.5px solid #f59e3b;color:light-dark(#8a4a00,#ffc27a)}.wc.on{box-shadow:0 0 0 2px var(--ink)}
@@ -526,25 +537,30 @@ function at(t){ // interpolate hourly values at time t
   const i=data.t.findIndex(d=>d>t);if(i<1)return null;const a=i-1,f=(t-data.t[a])/(data.t[i]-data.t[a]),l=k=>data[k][a]==null?null:data[k][a]+(data[k][i]-data[k][a])*f;
   return {te:l('te'),sp:l('sp'),gu:l('gu'),pr:Math.max(data.pr[a]??0,data.pr[i]??0),di:data.di[f<.5?a:i]};
 }
-function routine(){
-  const now=new Date();
-  const cards=ROUTINE.map(r=>{const t=new Date(now);t.setHours(r.h,r.m,0,0);
-    // until 9 am, keep showing this morning (BOM's real 5:30 reading once it's in); after that, tomorrow's forecast
-    const keep=r.gym&&t<=now&&now.getHours()<9&&data.gym;if(t<=now&&!keep)t.setDate(t.getDate()+1);const v=at(t);if(!v)return '';
-    const te=keep?data.gym.temp:v.te,tv=Math.round(te),jp=tv<JUMPER;
-    const day=keep?'this morning (BOM)':t.getDate()===now.getDate()?'today':t.getDate()===new Date(now.getTime()+864e5).getDate()?'tomorrow':fmtD(t,{weekday:'short'});
-    const cls=!jp?' off':r.gym?(tv<12?' gd':' gb'):' jp';
-    return `<div class="rt${cls}"><span class="ic">${RIC.rise}</span><b>${esc(r.n)}</b><span class="big">${tv}°</span><span>${esc(day)}</span><span>${dname(v.di)}\u00a0${Math.round(cv(v.sp))}\u00a0${U()} · rain ${v.pr}%</span><em>${jp?'Take a jumper':'No jumper needed'}</em></div>`});
-  // umbrella: rest of today (or next 12 h late in the day), rule: rain chance >= 50%
+// "Bring" card: Gym 5:30 (dawn colours), Umbrella (pale blue), Jumper up to 9 pm (evening blue),
+// Jumper up to 11 pm (night blue). Things not needed are faded.
+const BIC={
+ gym:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/><path d="M2 19.5h20" opacity=".5"/><path d="M9 19.5a3 3 0 0 1 6 0" opacity=".7"/>',
+ umb:'<path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v7a2 2 0 0 0 4 0"/>',
+ jumper:'<path d="M8 3l-5 4 2.5 4L7 10v11h10V10l1.5 1 2.5-4-5-4a4 4 0 0 1-8 0z"/><path d="M7 18h10" opacity=".6"/>'};
+const btile=(cls,ic,lab,v,sm,need,off)=>`<div class="bt ${cls}${off?' off':''}"><svg viewBox="0 0 24 24" aria-hidden="true">${BIC[ic]}</svg><b>${esc(lab)}</b><span class="v">${v}</span><small>${esc(sm)}</small><em>${esc(need)}</em></div>`;
+function bring(){
+  const now=new Date(),t=[];
+  // gym 5:30: until 9 am keep this morning (BOM's real 5:30 reading once it's in), then tomorrow's forecast
+  const r=ROUTINE[0],g=new Date(now);g.setHours(r.h,r.m,0,0);
+  const keep=g<=now&&now.getHours()<9&&data.gym;if(g<=now&&!keep)g.setDate(g.getDate()+1);const v=at(g);
+  if(v){const tv=Math.round(keep?data.gym.temp:v.te);
+    const day=keep?'this morning':g.getDate()===now.getDate()?'today':g.getDate()===new Date(now.getTime()+864e5).getDate()?'tomorrow':fmtD(g,{weekday:'short'});
+    t.push(btile('gym','gym','Gym 5:30',tv+'°',day,tv<12?'Jumper + pants':tv<JUMPER?'Jumper':'Shorts OK',tv>=JUMPER))}
+  // umbrella: rest of today (or next 12 h late in the day), rain chance >= 50%
   const ni=nowIdx(),t0=data.t[ni],end=new Date(t0);end.setHours(23,0,0,0);if(end-t0<6*3600e3)end.setTime(t0.getTime()+12*3600e3);
   const ix=[];for(let i=ni;i<data.t.length&&data.t[i]<=end;i++)ix.push(i);
   if(ix.length){const pk=Math.max(...ix.map(i=>data.pr[i]??0)),wet=pk>=50,first=ix.find(i=>(data.pr[i]??0)>=50);
-    cards.splice(1,0,`<div class="rt${wet?' um wet':' off'}"><span class="ic">${RIC.umb}</span><b>Umbrella</b><span class="big">${pk}%</span><span>${wet?(first===ni?'rain likely now':'rain from '+hm(data.t[first])):'peak chance'}</span><span>${end.getDate()===t0.getDate()?'until tonight':'next 12 hours'}</span><em>${wet?'Bring umbrella':'No umbrella'}</em></div>`)}
-  // up to 9 pm: the lowest temperature this evening, always blue
-  const e=lowTo(21);
-  if(e){const i=e.lo,tv=Math.round(data.te[i]);
-    cards.push(`<div class="rt${tv<JUMPER?' gb':' off'}"><span class="ic">${RIC.moon}</span><b>Up to 9 pm</b><span class="big">${tv}°</span><span>${esc(e.day)} · low at ${hm(data.t[i])}</span><span>rain ${e.pr}%</span><em>${tv<JUMPER?'Take a jumper':'No jumper needed'}</em></div>`)}
-  return cards.join('');
+    t.push(btile('umb','umb','Umbrella',pk+'%',wet?(first===ni?'rain now':'from '+hm(data.t[first])):'peak chance',wet?'Bring':'No',!wet))}
+  // jumpers: lowest temperature up to 9 pm and up to 11 pm
+  for(const [h,cls,lab] of [[21,'eve','up to 9pm'],[23,'ngt','up to 11pm']]){const e=lowTo(h);if(!e)continue;
+    const tv=Math.round(data.te[e.lo]);t.push(btile(cls,'jumper','Jumper',tv+'°',e.day==='tonight'?lab:e.day+' '+lab,tv<JUMPER?'Bring':'No',tv>=JUMPER))}
+  return t.length?`<div class="bcard"><h2>Bring</h2><div class="brow">${t.join('')}</div></div>`:'';
 }
 function alerts(){
   const ni=nowIdx(),now=data.t[ni],end=new Date(now);end.setHours(23,0,0,0);
@@ -556,23 +572,17 @@ function alerts(){
   const rainNow=(data.pr[ni]??0)>=50;
   if(r!=null&&!rainNow){const pk=Math.max(...ix.filter(i=>i>=r).map(i=>data.pr[i]??0));out.push(['rain',IC.rain,'Take an umbrella',`Rain likely from about ${hm(data.t[r])} (${pk}% chance).`])}
   else if(rainNow)out.push(['rain',IC.rain,'Rain around now',`${data.pr[ni]}% chance this hour. Keep the umbrella handy.`]);
-  // jumper: any time today (day or night) the temperature falls below JUMPER (20°)
-  // up to 11 pm bar (dark blue, crescent moon): jumper if it drops below JUMPER, otherwise the evening low
-  const cold=ix.find(i=>Math.round(data.te[i])<JUMPER);
-  if(cold!=null){const lowI=ix.filter(i=>i>=cold).reduce((a,i)=>data.te[i]<data.te[a]?i:a,cold);
-    out.push(['nt slim',IC.cold,'Bring a jumper',cold===ni?`${Math.round(data.te[ni])}° now${lowI!==ni?`, ${Math.round(data.te[lowI])}° by ${hm(data.t[lowI])}`:''}`:`Under ${JUMPER}° from ${hm(data.t[cold])}, ${Math.round(data.te[lowI])}° by ${hm(data.t[lowI])}`])}
-  else{const n=lowTo(23);if(n)out.push(['slim off',IC.cold,'Up to 11 pm',`Lowest ${Math.round(data.te[n.lo])}° at ${hm(data.t[n.lo])}, no jumper needed`])}
   const sth=d=>d>=135&&d<=225,nth=d=>d>=315||d<=90;
   const ch=ix.find((i,k)=>k>0&&sth(data.di[i])&&!sth(data.di[ix[k-1]])&&data.sp[i]>=12&&ix.slice(0,k).some(j=>nth(data.di[j])));
   if(ch!=null)out.push(['warn',IC.wind,'Southerly change',`Wind swings southerly around ${hm(data.t[ch])}, gusting ${Math.round(cv(Math.max(...ix.filter(i=>i>=ch).map(i=>data.gu[i]))))}\u00a0${U()}.`]);
-  if(!out.some(a=>!a[0].includes('slim'))){const tt=ix.map(i=>data.te[i]);out.push(['ok',IC.ok,'No surprises today',`Dry until ${until}, ${Math.round(Math.min(...tt))}–${Math.round(Math.max(...tt))}°`])}
+  if(!out.length){const tt=ix.map(i=>data.te[i]);out.push(['ok',IC.ok,'No surprises today',`Dry until ${until}, ${Math.round(Math.min(...tt))}–${Math.round(Math.max(...tt))}°`])}
   // look ahead 2 more days for a southerly change or a wet day
   const ahead=[];for(let i=ix.at(-1)+1;i<data.t.length&&data.t[i]-end<48*3600e3;i++)ahead.push(i);
   const c2=ahead.find((i,k)=>k>0&&sth(data.di[i])&&!sth(data.di[ahead[k-1]])&&data.sp[i]>=15);
   if(c2!=null){const after=ahead.filter(i=>i>=c2&&i<c2+12),lo2=Math.round(Math.min(...after.map(i=>data.te[i]))),hi2=Math.round(data.te[Math.max(ahead[0],c2-1)]),wet=after.some(i=>(data.pr[i]??0)>=50);
     out.push(['warn',IC.wind,`Coming up: southerly change ${fmtD(data.t[c2],{weekday:'long'})}`,`Around ${hm(data.t[c2])}. ${hi2}° drops to ${lo2}°${wet?', rain likely':''}. Pack a jumper${wet?' and umbrella':''}.`])}
   const al=([c,ic,t,b])=>`<div class="al ${c}">${ic}<div><b>${esc(t)}</b><span>${esc(b)}</span></div>${c.includes('nt')?`<i class="mn">${RIC.moon}</i>`:''}</div>`;
-  $('alerts').innerHTML=out.filter(a=>!a[0].includes('slim')).map(al).join('')+`<div class="rts">${routine()}</div>`+out.filter(a=>a[0].includes('slim')).map(al).join('');
+  $('alerts').innerHTML=out.map(al).join('')+bring();
 }
 function compassSvg(d,col,sp){
   // classic dial (as first designed) with a slim drafting arrow pointing downwind
@@ -875,7 +885,7 @@ function renderWarns(){
   const icon=ty=>ty==='hail'?wIcon('hail',chips.get(ty).red):ty==='ban'?wIcon('ban',chips.get(ty).red):wIcon(ty,chips.get(ty).red);
   const det=wOpen?chips.get(wOpen).items.map(([red,,t,,src,href])=>{const tag=href?'a':'span';
     return `<${tag} class="wd${red?' r':''}"${href?` href="${esc(href)}" target="_blank" rel="noopener"`:''}>${esc(t)}${src?` <small>${esc(src.split(' · ')[0])}${href?' ›':''}</small>`:''}</${tag}>`}).join(''):'';
-  el.innerHTML=keys.length?`<div class="wrow">${keys.map(ty=>`<button type="button" class="wc ${chips.get(ty).red?'r':'a'}${wOpen===ty?' on':''}" data-t="${ty}" aria-expanded="${wOpen===ty}">${icon(ty)}<span>${WTYPE[ty]}</span></button>`).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}`:'';
+  el.innerHTML=keys.length?`<div class="bcard"><h2>Warnings</h2><div class="wrow">${keys.map(ty=>`<button type="button" class="wc ${chips.get(ty).red?'r':'a'}${wOpen===ty?' on':''}" data-t="${ty}" aria-expanded="${wOpen===ty}">${icon(ty)}<span>${WTYPE[ty]}</span></button>`).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}</div>`:'';
   el.querySelectorAll('.wc').forEach(b=>b.onclick=()=>{wOpen=wOpen===b.dataset.t?null:b.dataset.t;render()});
   const w={length:keys.length};
   // red dot number on the home-screen app icon = how many warnings are showing. iPhone only allows
