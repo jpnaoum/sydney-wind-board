@@ -196,11 +196,6 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="hero" id="hero"></div>
     <div class="now" id="now"></div>
     <div class="panel"><h2>Hour by hour</h2><div class="grid"><table id="tToday"></table></div></div>
-    <div class="panel chart" id="windyPanel">
-      <h2>Wind map (Windy)</h2>
-      <div class="windy"><iframe id="windy" title="Windy live wind map" loading="lazy" allowfullscreen></iframe></div>
-      <p class="note">Live wind map from <a href="https://www.windy.com/">Windy.com</a>, centred on your location. Drag or pinch to move around; the slider at the bottom plays the forecast.</p>
-    </div>
     <div class="panel chart" id="radPanel">
       <h2>Rain radar</h2>
       <div class="bomr" id="bomRadar" role="img" aria-label="BOM rain radar, Sydney (Terrey Hills), last half hour" hidden></div>
@@ -216,6 +211,11 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
         <div class="row"><button id="prev">Earlier</button><button id="next">Later</button><span class="note" id="syntime"></span></div>
         <p class="note" id="synmsg"></p>
       </div>
+    <div class="panel chart" id="windyPanel">
+      <h2>Wind map (Windy)</h2>
+      <div class="windy"><iframe id="windy" title="Windy live wind map" loading="lazy" allowfullscreen></iframe></div>
+      <p class="note">Live wind map from <a href="https://www.windy.com/">Windy.com</a>, centred on your location. Drag or pinch to move around; the slider at the bottom plays the forecast.</p>
+    </div>
     <div class="panel">
       <h2 id="todayh">Wind and tide today</h2>
       <div class="fig short"><svg id="sToday" role="img" aria-label="Today's tide height with hourly wind arrows"></svg></div>
