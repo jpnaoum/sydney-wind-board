@@ -120,6 +120,9 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .al{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px;background:var(--panel);border:1px solid var(--line)}
 .al.warn{background:light-dark(#fff4e5,#3a2a12);border-color:#f59e3b}
 .al.rain{background:light-dark(#e8f3ff,#123a5c);border-color:#3b8fd9}
+#warns:empty{display:none}.bdg{justify-self:start;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--panel);color:var(--ink);border:1px dashed var(--line)}#warns{margin-bottom:8px}
+.al.bw{color:inherit;text-decoration:none}.al.bw small{display:block;font-size:12px;color:var(--mut);margin-top:3px}
+.al.red{background:light-dark(#fde8e8,#4a1518);border:2px solid #d92d2d}.al.red b{color:light-dark(#b01c1c,#ff8a8a)}.al.red span{color:light-dark(#5a1a1a,#f5d0d0)}
 .al svg{flex:none;margin-top:2px}.al b{display:block;font-size:17px}.al span{font-size:15px;color:var(--mut)}
 .al.ok{padding:6px 10px;gap:8px;align-items:center;border-radius:10px}.al.ok svg{width:20px;height:20px;margin:0}.al.ok>div{line-height:1.3}.al.ok b{display:inline;font-size:15px;margin-right:6px}.al.ok span{font-size:13px}
 .al.slim{padding:6px 10px;gap:8px;align-items:center;border-radius:10px}.al.slim svg{width:18px;height:18px;margin:0}
@@ -192,6 +195,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
 
 <main class="band"><div class="wrap">
   <section id="v-today">
+    <div id="warns" class="alerts" aria-live="polite"></div>
     <div id="alerts" class="alerts" aria-live="polite"></div>
     <div class="hero" id="hero"></div>
     <div class="now" id="now"></div>
@@ -457,7 +461,7 @@ async function load(){
     data=sampleData();sample=true;
     $('status').innerHTML='<span class="flag">Sample data</span> '+esc(gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:''))+'Can\'t reach the forecast service right now (offline?), showing sample data.';
   }
-  data.st=L.st;makeDays();render();if(L.st)loadObs(L.st);
+  data.st=L.st;makeDays();render();if(L.st)loadObs(L.st);warnAt=Date.now();loadWarns();
 }
 
 async function loadObs(id){
@@ -767,10 +771,97 @@ function dayCards(el,list){
     <span class="moon">${(p=>moonSvg(p,8)+esc(moonName(p)))(moonP(new Date(d.d).setHours(21)))}</span>${(n=>n?`<span class="moon pl2">${PLANE} Arrivals over Newtown ~${n}h</span>`:'')(nearSyd?d.ix.filter(i=>planes(i)===2).length:0)}</div>`).join('');
 }
 
+// Official warnings for the top banner: BOM warnings for your district, NSW RFS fires close by and
+// total fire bans. A GitHub job copies them every 10 minutes (phones can't read BOM/RFS directly).
+let warnJ=null;
+async function loadWarns(){
+  try{warnJ=await fetch('https://raw.githubusercontent.com/jpnaoum/sydney-wind-board/bom-data/warnings.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()})}
+  catch(e){warnJ=null}
+  render();
+}
+const WIC=c=>({
+ storm:`<path d="M7 15a5 5 0 1 1 1.6-9.7A6 6 0 0 1 20 9a4 4 0 0 1-1 7.9"/><path d="M13 12l-3 5h4l-3 5"/>`,
+ heat:`<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 9v7"/>`,
+ fire:`<path d="M12 22c4 0 7-2.7 7-7 0-4-3-6-4-9-1 2-2 3-3.5 3.5C11 7 11 4.5 9.5 2 9 6 5 8.5 5 14.5 5 19 8 22 12 22z"/>`,
+ flood:`<path d="M2 18c2 0 2-1.5 4-1.5S8 18 10 18s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M2 13c2 0 2-1.5 4-1.5S8 13 10 13s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M12 3v6M9 6l3 3 3-3"/>`,
+ cold:`<path d="M12 2v20M4.9 6l14.2 12M4.9 18 19.1 6M9 3.5l3 2 3-2M9 20.5l3-2 3 2"/>`,
+ warn:`<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.2v.1"/>`,
+ wave:`<path d="M2 17c2.5 0 3-2 5.5-2s3 2 5.5 2 3-2 5.5-2 2 1 3.5 1.5M3 13c1-5 5-8 10-8 3 0 5 2 5 4-2-1-4 0-4 2 0 2 2 3 4 3"/>`,
+ quake:`<path d="M2 12h4l2-5 3 11 3-14 2 8h6"/>`}[c]);
+// keep the warnings fresh: every 5 minutes while the app is open, and straight away when it comes back to the front
+let warnAt=0;
+setInterval(()=>{if(document.visibilityState==='visible'&&data){warnAt=Date.now();loadWarns()}},5*60e3);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&Date.now()-warnAt>60e3){warnAt=Date.now();loadWarns()}});
+const wIcon=(c,red)=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="${red?'#d92d2d':'#e07b00'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WIC(c)}</svg>`;
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+function warnList(){
+  const out=[]; // [red?, icon, title, text, source, link]
+  const reg=km(curLat,curLon,-33.87,151.21)<100?'sydney':km(curLat,curLon,-37.81,144.96)<100?'melbourne':null;
+  const j=warnJ,fresh=j&&Date.now()-Date.parse(j.fetched_utc)<3*3600e3;
+  if(fresh&&reg)for(const w of j.bom||[]){
+    const r=w.regions&&w.regions[reg];if(!r)continue;
+    // only what matters here: fires, rain (storms, floods, heavy rain) and extreme heat, plus tsunami
+    if(!['storm','heatwave','fire','flood','tsunami','severe'].includes(w.kind))continue;
+    if(w.kind==='severe'&&!/rain|flood/i.test([w.title,w.headline,w.summary].join(' ')))continue;
+    const red=r.level==='red',when=(w.issued||'').replace(/^Issued at /i,'issued ').replace(/\s*(EDT|EST|AEDT|AEST)?\s*on\s+/,' ').replace(/,? \w+day,?/,'').replace(/ \d{4}\.?$/,'');
+    let title=(r.for.match(/^(.*?Warning)\s+for\b/i)||[])[1]||w.title.replace(/\s+for\b.*$/i,'');
+    let text=w.summary||r.for;
+    if(w.kind==='storm'){title=r.nearby?'Severe storms nearby':'Severe thunderstorm warning';
+      text=(w.headline?cap(w.headline.replace(/^for /i,'').toLowerCase())+'. ':'')+(w.summary||(r.nearby?r.for:''))}
+    else if(w.kind==='heatwave')text=`Covers ${reg==='sydney'?'Sydney':'Melbourne'}. ${w.summary||''}`;
+    if(w.kind==='tsunami'){title=w.title.replace(/\s+for\b.*$/i,'');text=r.for+(w.summary&&w.summary!==r.for?' '+w.summary:'')}
+    out.push([red,{storm:'storm',heatwave:'heat',fire:'fire',flood:'flood',tsunami:'wave'}[w.kind]||'warn',cap(title.toLowerCase()).replace(/\bnsw\b/i,'NSW'),text,'BOM'+(when?' · '+when:''),w.link]);
+  }
+  // fire danger and total fire bans (Greater Sydney from NSW RFS, Melbourne's Central district from CFA)
+  const d=fresh&&reg&&j.danger&&j.danger[reg];
+  if(d&&d.district){const bad=v=>/EXTREME|CATASTROPHIC/i.test(v||''),src=reg==='sydney'?'NSW RFS':'CFA',lk=d.link||null,lc=v=>(v||'').toLowerCase();
+    if(d.banToday==='Yes')out.push([true,'fire','Total fire ban today',`${d.today?`Fire danger ${lc(d.today)}, `:''}${d.district}. No fires outdoors.`,src,lk]);
+    else if(bad(d.today))out.push([true,'fire',`${cap(lc(d.today))} fire danger today`,d.district+'.',src,lk]);
+    if(d.banTomorrow==='Yes')out.push([false,'fire','Total fire ban tomorrow',`${d.tomorrow?`Fire danger ${lc(d.tomorrow)}, `:''}${d.district}.`,src,lk]);
+    else if(bad(d.tomorrow))out.push([false,'fire',`${cap(lc(d.tomorrow))} fire danger tomorrow`,d.district+'.',src,lk]);
+  }
+  // fires and emergencies (NSW RFS Fires Near Me, VicEmergency): Emergency / Watch and Act within 50 km,
+  // Advice within 25 km, anything else burning within 8 km
+  if(fresh&&j.fires){
+    const f=j.fires.map(x=>({...x,d:km(curLat,curLon,x.lat,x.lon)})).filter(x=>{
+      const big=/Emergency|Watch and Act/i.test(x.cat);
+      return big?x.d<50:x.fire!=='No'&&(x.cat==='Advice'?x.d<25:x.d<8)}).sort((a,b)=>a.d-b.d).slice(0,3);
+    for(const x of f){const big=/Emergency|Watch and Act/i.test(x.cat),ic=x.fire==='No'?(/flood/i.test(x.type)?'flood':/storm/i.test(x.type)?'storm':'warn'):'fire';
+      out.push([big,ic,`${cap(x.type||'Fire')} ${Math.round(x.d)} km away${x.cat&&x.cat!=='Not Applicable'?' · '+x.cat:''}`,[x.title,x.status,x.size].filter(Boolean).join(' · '),(x.src||'NSW RFS Fires Near Me')+(x.updated?' · updated '+x.updated:''),x.link||'https://www.rfs.nsw.gov.au/fire-information/fires-near-me'])}
+  }
+  // earthquakes (Geoscience Australia), last 48 hours: magnitude 5+ within 500 km (red),
+  // 3+ within 300 km, or 2.5+ within 100 km (likely felt)
+  if(fresh&&j.quakes){
+    const q=j.quakes.map(x=>({...x,d:km(curLat,curLon,x.lat,x.lon),age:Date.now()-Date.parse(x.time)})).filter(x=>x.age<48*3600e3&&(x.mag>=5?x.d<500:x.mag>=3?x.d<300:x.mag>=2.5&&x.d<100)).sort((a,b)=>b.mag-a.mag).slice(0,2);
+    for(const x of q){const t=new Date(Date.parse(x.time)),ago=x.age<3600e3?`${Math.max(1,Math.round(x.age/6e4))} min ago`:x.age<24*3600e3?`${Math.round(x.age/3600e3)} h ago`:'yesterday';
+      out.push([x.mag>=5,'quake',`Earthquake M${x.mag.toFixed(1)}, ${Math.round(x.d)} km away`,`${x.place}. ${ago} (${hm(t)} ${fmtD(t,{weekday:'short'})}).`,'Geoscience Australia',x.link])}
+  }
+  // from the forecast: very hot days, when BOM has no heatwave warning out
+  if(data&&days[0]&&!out.some(w=>w[1]==='heat')){const hi=Math.round(days[0].hi);
+    if(hi>=35)out.push([hi>=40,'heat',`Very hot today, up to ${hi}°`,'Drink plenty of water and stay out of the midday sun.','Forecast',null]);
+  }
+  return out.sort((a,b)=>b[0]-a[0]);
+}
+function renderWarns(){
+  const w=warnList(),el=$('warns');
+  el.innerHTML=w.map(([red,ic,t,b,src,href])=>{const tag=href?'a':'div';
+    return `<${tag} class="al ${red?'red':'warn'} bw"${href?` href="${esc(href)}" target="_blank" rel="noopener"`:''}>${wIcon(ic,red)}<div><b>${esc(t)}</b><span>${esc(b)}</span><small>${esc(src)}${href?' · tap for details':''}</small></div></${tag}>`}).join('');
+  // red dot number on the home-screen app icon = how many warnings are showing. iPhone only allows
+  // it once notifications are allowed, so offer a one-tap button until they are.
+  const canBadge='setAppBadge' in navigator&&'Notification' in window;
+  if(canBadge&&Notification.permission==='granted')(w.length?navigator.setAppBadge(w.length):navigator.clearAppBadge()).catch(()=>{});
+  if(canBadge&&Notification.permission==='default'){
+    el.insertAdjacentHTML('beforeend','<button type="button" class="bdg" id="badgeBtn">Show warnings as a number on the app icon</button>');
+    $('badgeBtn').onclick=()=>Notification.requestPermission().then(()=>renderWarns()).catch(()=>{});
+  }
+  // official warnings replace the "No surprises today" banner
+  if(w.length){const ok=$('alerts').querySelector('.al.ok');if(ok)ok.remove()}
+}
+
 function render(){
   if(!data)return;
   const ni=nowIdx(),t0=days[0]?days[0].ix[0]:0,t1=days[0]?days[0].ix.at(-1)+1:24;
-  if(view==='today'){alerts();renderNow();drawTideWind($('sToday'),t0,t1);grid($('tToday'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<ni+24),true)}
+  if(view==='today'){alerts();renderWarns();renderNow();drawTideWind($('sToday'),t0,t1);grid($('tToday'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<ni+24),true)}
   if(view==='week'){const e=Math.min(data.t.length,t0+168);weekRows($('dWeek'),days.slice(0,7));drawTideWind($('sWeek'),t0,e,2);grid($('tWeek'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<e&&data.t[i].getHours()%3===0))}
   if(view==='long'){moonList();drawLong();weekRows($('dLong'),days.slice(0,16),0)}
 }
