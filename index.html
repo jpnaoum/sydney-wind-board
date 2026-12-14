@@ -794,21 +794,22 @@ function warnList(){
     else if(w.kind==='heatwave')text=`Covers ${reg==='sydney'?'Sydney':'Melbourne'}. ${w.summary||''}`;
     out.push([red,{storm:'storm',heatwave:'heat',fire:'fire',flood:'flood',frost:'cold'}[w.kind]||'warn',cap(title.toLowerCase()).replace(/\bnsw\b/i,'NSW'),text,'BOM'+(when?' · '+when:''),w.link]);
   }
-  // fire danger and total fire bans (Greater Sydney)
-  const d=fresh&&reg==='sydney'&&j.danger&&j.danger.sydney;
-  if(d){const bad=v=>/EXTREME|CATASTROPHIC/i.test(v||'');
-    if(d.banToday==='Yes')out.push([true,'fire','Total fire ban today',`Fire danger ${(d.today||'').toLowerCase()} in the Greater Sydney Region. No fires outdoors.`,'NSW RFS','https://www.rfs.nsw.gov.au/fire-information/fdr-and-tobans']);
-    else if(bad(d.today))out.push([true,'fire',`${cap(d.today.toLowerCase())} fire danger today`,'Greater Sydney Region.','NSW RFS','https://www.rfs.nsw.gov.au/fire-information/fdr-and-tobans']);
-    if(d.banTomorrow==='Yes')out.push([false,'fire','Total fire ban tomorrow',`Fire danger ${(d.tomorrow||'').toLowerCase()} in the Greater Sydney Region.`,'NSW RFS','https://www.rfs.nsw.gov.au/fire-information/fdr-and-tobans']);
-    else if(bad(d.tomorrow))out.push([false,'fire',`${cap(d.tomorrow.toLowerCase())} fire danger tomorrow`,'Greater Sydney Region.','NSW RFS','https://www.rfs.nsw.gov.au/fire-information/fdr-and-tobans']);
+  // fire danger and total fire bans (Greater Sydney from NSW RFS, Melbourne's Central district from CFA)
+  const d=fresh&&reg&&j.danger&&j.danger[reg];
+  if(d&&d.district){const bad=v=>/EXTREME|CATASTROPHIC/i.test(v||''),src=reg==='sydney'?'NSW RFS':'CFA',lk=d.link||null,lc=v=>(v||'').toLowerCase();
+    if(d.banToday==='Yes')out.push([true,'fire','Total fire ban today',`${d.today?`Fire danger ${lc(d.today)}, `:''}${d.district}. No fires outdoors.`,src,lk]);
+    else if(bad(d.today))out.push([true,'fire',`${cap(lc(d.today))} fire danger today`,d.district+'.',src,lk]);
+    if(d.banTomorrow==='Yes')out.push([false,'fire','Total fire ban tomorrow',`${d.tomorrow?`Fire danger ${lc(d.tomorrow)}, `:''}${d.district}.`,src,lk]);
+    else if(bad(d.tomorrow))out.push([false,'fire',`${cap(lc(d.tomorrow))} fire danger tomorrow`,d.district+'.',src,lk]);
   }
-  // NSW RFS Fires Near Me: Emergency / Watch and Act within 50 km, Advice within 25 km, anything else burning within 8 km
+  // fires and emergencies (NSW RFS Fires Near Me, VicEmergency): Emergency / Watch and Act within 50 km,
+  // Advice within 25 km, anything else burning within 8 km
   if(fresh&&j.fires){
     const f=j.fires.map(x=>({...x,d:km(curLat,curLon,x.lat,x.lon)})).filter(x=>{
       const big=/Emergency|Watch and Act/i.test(x.cat);
       return big?x.d<50:x.fire!=='No'&&(x.cat==='Advice'?x.d<25:x.d<8)}).sort((a,b)=>a.d-b.d).slice(0,3);
-    for(const x of f){const big=/Emergency|Watch and Act/i.test(x.cat);
-      out.push([big,'fire',`${x.type||'Fire'} ${Math.round(x.d)} km away${x.cat&&x.cat!=='Not Applicable'?' · '+x.cat:''}`,[x.title,x.status,x.size].filter(Boolean).join(' · '),'NSW RFS Fires Near Me'+(x.updated?' · updated '+x.updated.replace(/^\d+ \w+ \d{4} /,''):''),'https://www.rfs.nsw.gov.au/fire-information/fires-near-me'])}
+    for(const x of f){const big=/Emergency|Watch and Act/i.test(x.cat),ic=x.fire==='No'?(/flood/i.test(x.type)?'flood':/storm/i.test(x.type)?'storm':'warn'):'fire';
+      out.push([big,ic,`${cap(x.type||'Fire')} ${Math.round(x.d)} km away${x.cat&&x.cat!=='Not Applicable'?' · '+x.cat:''}`,[x.title,x.status,x.size].filter(Boolean).join(' · '),(x.src||'NSW RFS Fires Near Me')+(x.updated?' · updated '+x.updated:''),x.link||'https://www.rfs.nsw.gov.au/fire-information/fires-near-me'])}
   }
   // from the forecast: very hot or cold days, when BOM has no heatwave warning out
   if(data&&days[0]&&!out.some(w=>w[1]==='heat')){const hi=Math.round(days[0].hi);

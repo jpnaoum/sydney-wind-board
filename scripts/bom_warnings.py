@@ -7,6 +7,8 @@ obs.json. Sources (free, personal non-commercial use, linked back in the app):
     plus the text of each warning page (to see which districts it covers)
   - NSW RFS major incidents (Fires Near Me) GeoJSON, CC BY
   - NSW RFS fire danger ratings and total fire bans
+  - VicEmergency incidents and warnings (fires, floods, storms) for Victoria
+  - CFA fire danger ratings and total fire bans, Central district (Melbourne)
 """
 import html, json, re, sys, time, urllib.request
 import xml.etree.ElementTree as ET
@@ -119,7 +121,8 @@ def rfs_fires(errs):
         d = dict(re.findall(r"([A-Z ]+):\s*([^<]*?)\s*(?:<br\s*/?>|$)", p.get("description", "")))
         out.append({"lat": round(pt[1], 4), "lon": round(pt[0], 4), "title": p.get("title", "").title(),
                     "cat": p.get("category", ""), "status": d.get("STATUS", ""), "type": d.get("TYPE", ""),
-                    "fire": d.get("FIRE", ""), "size": d.get("SIZE", ""), "updated": d.get("UPDATED", "")})
+                    "fire": d.get("FIRE", ""), "size": d.get("SIZE", ""), "updated": d.get("UPDATED", "")[-5:],
+                    "src": "NSW RFS Fires Near Me", "link": "https://www.rfs.nsw.gov.au/fire-information/fires-near-me"})
     return out
 
 
@@ -131,17 +134,67 @@ def rfs_danger(errs):
         return {}
     for d in root.iter("District"):
         if (d.findtext("Name") or "").strip() == "Greater Sydney Region":
-            return {"district": "Greater Sydney Region", "today": d.findtext("DangerLevelToday"),
+            return {"district": "Greater Sydney Region", "link": "https://www.rfs.nsw.gov.au/fire-information/fdr-and-tobans", "today": d.findtext("DangerLevelToday"),
                     "tomorrow": d.findtext("DangerLevelTomorrow"), "banToday": d.findtext("FireBanToday"),
                     "banTomorrow": d.findtext("FireBanTomorrow")}
     return {}
 
 
+def vic_events(errs):
+    """VicEmergency: fires and planned burns, plus every official warning, in the same shape as RFS."""
+    try:
+        j = json.loads(get("https://emergency.vic.gov.au/public/events-geojson.json"))
+    except Exception as e:
+        errs.append(f"VicEmergency: {e}")
+        return []
+    out = []
+    for f in j.get("features", []):
+        g, p = f.get("geometry") or {}, f.get("properties") or {}
+        warn = p.get("feedType") == "warning"
+        c1 = p.get("category1") or ""
+        if not warn and c1 not in ("Fire", "Planned Burn"):
+            continue
+        pt = g.get("coordinates") if g.get("type") == "Point" else next(
+            (x.get("coordinates") for x in g.get("geometries", []) if x.get("type") == "Point"), None)
+        if not pt:
+            continue
+        name = p.get("name") or ""
+        cat = next((c for c in ("Emergency Warning", "Watch and Act", "Advice") if c.lower() in name.lower()), "Not Applicable")
+        typ = ((p.get("cap") or {}).get("event") if warn else None) or p.get("category2") or c1
+        out.append({"lat": round(pt[1], 4), "lon": round(pt[0], 4), "title": p.get("location") or p.get("sourceTitle") or "",
+                    "cat": cat, "status": p.get("status") if p.get("status") not in (None, "Unknown") else "",
+                    "type": typ, "fire": "Yes" if (c1 in ("Fire", "Planned Burn") or "fire" in typ.lower()) else "No",
+                    "size": p.get("sizeFmt") or "", "updated": (p.get("updated") or "")[11:16],
+                    "src": "VicEmergency", "link": "https://emergency.vic.gov.au/respond/"})
+    return out
+
+
+def cfa_danger(errs, district="central"):
+    try:
+        root = ET.fromstring(get(f"https://www.cfa.vic.gov.au/cfa/rssfeed/{district}-firedistrict_rss.xml"))
+    except Exception as e:
+        errs.append(f"CFA fire danger: {e}")
+        return {}
+    days = []
+    for it in list(root.iter("item"))[:2]:
+        d = html.unescape(it.findtext("description") or "")
+        m = re.search(r"Central:\s*([A-Z][A-Z ]*[A-Z])", d)
+        days.append((m.group(1) if m else "", "No" if re.search(r"not (currently )?a day of Total Fire Ban", d, re.I)
+                     else "Yes" if re.search(r"day of Total Fire Ban", d, re.I) else "No"))
+    if not days:
+        return {}
+    days += [("", "No")] * (2 - len(days))
+    return {"district": "Central fire district", "today": days[0][0], "tomorrow": days[1][0],
+            "banToday": days[0][1], "banTomorrow": days[1][1],
+            "link": "https://www.cfa.vic.gov.au/warnings-and-restrictions/fire-bans-ratings-and-restrictions/total-fire-bans-fire-danger-ratings/central-fire-district"}
+
+
 if __name__ == "__main__":
     errs = []
     res = {"fetched_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-           "bom": bom_warnings(errs), "fires": rfs_fires(errs), "danger": {"sydney": rfs_danger(errs)}}
-    print(f"{len(res['bom'])} BOM warnings, {len(res['fires'])} RFS incidents")
+           "bom": bom_warnings(errs), "fires": rfs_fires(errs) + vic_events(errs),
+           "danger": {"sydney": rfs_danger(errs), "melbourne": cfa_danger(errs)}}
+    print(f"{len(res['bom'])} BOM warnings, {len(res['fires'])} fire/emergency events, danger {res['danger']}")
     for w in res["bom"]:
         print("  ", w["state"], w["title"][:70], w["regions"])
     for e in errs:
