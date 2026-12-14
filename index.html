@@ -123,10 +123,10 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 #warns:empty{display:none}
 .bcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px 10px}
 .bcard h2{font-size:13px;margin:0 0 6px;letter-spacing:.02em;text-transform:uppercase;color:var(--mut);font-weight:600}
-.brow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.bt{border-radius:12px;padding:6px 3px 7px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;border:1.5px solid}
-.bt svg{width:30px;height:30px;margin-bottom:1px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.bt b{font-size:12px;white-space:nowrap}.bt .v{font-size:18px;font-weight:700;line-height:1.1}.bt small{font-size:10.5px;line-height:1.2;opacity:.9}.bt em{font-style:normal;font-size:11px;font-weight:700;margin-top:2px;line-height:1.2}
+.brow{display:grid;grid-template-columns:repeat(4,64px);gap:8px}
+.bt{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;border:1.5px solid}
+.bt svg{width:28px;height:28px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bt em{font-style:normal;font-size:12px;font-weight:700;line-height:1.1}
 .bt.gym{background:linear-gradient(160deg,#ffd6a5,#f7a6a0 60%,#c9a0dc);border-color:#e58a7a;color:#4a1a2a}.bt.gym svg{stroke:#7a2a3a}
 .bt.umb{background:#e3effb;border-color:#a9cbee;color:#0c2a4a}.bt.umb svg{stroke:#2e5f8f}
 .bt.eve{background:#3b6fb6;border-color:#2a5a9c;color:#fff}.bt.eve svg{stroke:#e3f0fc}
@@ -543,7 +543,8 @@ const BIC={
  gym:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/><path d="M2 19.5h20" opacity=".5"/><path d="M9 19.5a3 3 0 0 1 6 0" opacity=".7"/>',
  umb:'<path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v7a2 2 0 0 0 4 0"/>',
  jumper:'<path d="M8 3l-5 4 2.5 4L7 10v11h10V10l1.5 1 2.5-4-5-4a4 4 0 0 1-8 0z"/><path d="M7 18h10" opacity=".6"/>'};
-const btile=(cls,ic,lab,v,sm,need,off)=>`<div class="bt ${cls}${off?' off':''}"><svg viewBox="0 0 24 24" aria-hidden="true">${BIC[ic]}</svg><b>${esc(lab)}</b><span class="v">${v}</span><small>${esc(sm)}</small><em>${esc(need)}</em></div>`;
+// small squares: icon and Yes / No (details in the tooltip / screen reader label)
+const btile=(cls,ic,lab,v,sm,need,off)=>`<div class="bt ${cls}${off?' off':''}" title="${esc(`${lab} ${sm}: ${v}, ${need}`)}" aria-label="${esc(`${lab} ${sm}: ${v}, ${need}`)}"><svg viewBox="0 0 24 24" aria-hidden="true">${BIC[ic]}</svg><em>${off?'No':need==='Jumper + pants'?'Yes + pants':'Yes'}</em></div>`;
 function bring(){
   const now=new Date(),t=[];
   // gym 5:30: until 9 am keep this morning (BOM's real 5:30 reading once it's in), then tomorrow's forecast
