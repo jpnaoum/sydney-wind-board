@@ -8,6 +8,7 @@ obs.json. Sources (free, personal non-commercial use, linked back in the app):
   - NSW RFS major incidents (Fires Near Me) GeoJSON, CC BY
   - NSW RFS fire danger ratings and total fire bans
   - VicEmergency incidents and warnings (fires, floods, storms) for Victoria
+  - Geoscience Australia earthquakes (last 7 days), CC BY
   - CFA fire danger ratings and total fire bans, Central district (Melbourne)
 """
 import html, json, re, sys, time, urllib.request
@@ -92,6 +93,15 @@ def bom_warnings(errs):
             w["issued"] = issued
             w["headline"] = next((l for l in lines if re.match(r"(?i)^for (damaging|destructive|large|heavy|intense)", l)), "")
             w["summary"] = (after[0] if after else "")[:220]
+            if w["kind"] == "tsunami":
+                # tsunami bulletins cover the whole coast of the state: show any that isn't "no threat"
+                if not re.search(r"(?i)no threat", " ".join([title] + lines[:15])):
+                    for name, (st, rx) in REGIONS.items():
+                        if st == state:
+                            w["regions"][name] = {"level": "red" if re.search(r"(?i)land", title + " ".join(lines[:15])) else "amber",
+                                                  "for": next((l for l in lines if re.search(r"(?i)coast", l)), title)[:300]}
+                out.append(w)
+                continue
             for name, (st, rx) in REGIONS.items():
                 if st != state:
                     continue
@@ -189,11 +199,32 @@ def cfa_danger(errs, district="central"):
             "link": "https://www.cfa.vic.gov.au/warnings-and-restrictions/fire-bans-ratings-and-restrictions/total-fire-bans-fire-danger-ratings/central-fire-district"}
 
 
+def quakes(errs):
+    """Geoscience Australia: earthquakes of the last seven days (the app keeps those near you)."""
+    url = ("https://earthquakes.ga.gov.au/geoserver/earthquakes/wfs?service=WFS&request=getfeature"
+           "&typeNames=earthquakes:earthquakes_seven_days&outputFormat=application/json")
+    try:
+        j = json.loads(get(url))
+    except Exception as e:
+        errs.append(f"GA earthquakes: {e}")
+        return []
+    out = []
+    for f in j.get("features", []):
+        p = f.get("properties") or {}
+        if p.get("latitude") is None or p.get("preferred_magnitude") is None:
+            continue
+        out.append({"lat": round(p["latitude"], 3), "lon": round(p["longitude"], 3),
+                    "mag": round(p["preferred_magnitude"], 1), "time": p.get("origin_time"),
+                    "place": p.get("description") or p.get("nearby_place1") or "",
+                    "link": f"https://earthquakes.ga.gov.au/event/{p.get('event_id')}"})
+    return out
+
+
 if __name__ == "__main__":
     errs = []
     res = {"fetched_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "bom": bom_warnings(errs), "fires": rfs_fires(errs) + vic_events(errs),
-           "danger": {"sydney": rfs_danger(errs), "melbourne": cfa_danger(errs)}}
+           "quakes": quakes(errs), "danger": {"sydney": rfs_danger(errs), "melbourne": cfa_danger(errs)}}
     print(f"{len(res['bom'])} BOM warnings, {len(res['fires'])} fire/emergency events, danger {res['danger']}")
     for w in res["bom"]:
         print("  ", w["state"], w["title"][:70], w["regions"])
