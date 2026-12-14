@@ -68,7 +68,7 @@ def bom_warnings(errs):
             errs.append(f"{state} feed: {e}")
             continue
         for it in root.iter("item"):
-            title = re.sub(r"^\d+/\d+:\d+ \w+ ", "", (it.findtext("title") or "").strip()).rstrip(". ")
+            title = re.sub(r"^\d+/\d+:\d+ \w+ ", "", re.sub(r"\s+", " ", it.findtext("title") or "").strip()).rstrip(". ")
             link = (it.findtext("link") or "").strip()
             if not title or re.search(r"cancel", title, re.I):
                 continue
