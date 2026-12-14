@@ -92,7 +92,11 @@ def bom_warnings(errs):
             after = [l for l in after if not re.search(r"(?i)^valid for|warning for\b|^heatwave situation", l)]
             w["issued"] = issued
             w["headline"] = next((l for l in lines if re.match(r"(?i)^for (damaging|destructive|large|heavy|intense)", l)), "")
-            w["summary"] = (after[0] if after else "")[:220]
+            summ = after[0] if after else ""
+            if len(summ) > 200:  # keep whole sentences, never cut mid-word
+                cut = summ[:200].rfind(". ")
+                summ = summ[:cut + 1] if cut > 40 else summ[:200].rsplit(" ", 1)[0] + "…"
+            w["summary"] = summ
             if w["kind"] == "tsunami":
                 # tsunami bulletins cover the whole coast of the state: show any that isn't "no threat"
                 if not re.search(r"(?i)no threat", " ".join([title] + lines[:15])):
