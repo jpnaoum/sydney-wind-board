@@ -506,7 +506,7 @@ async function load(){
   const q=`latitude=${L.lat}&longitude=${L.lon}&timezone=auto`;
   try{
     const [f,ap,m]=await Promise.all([
-      fetch(`https://api.open-meteo.com/v1/forecast?${q}&forecast_days=16&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,weather_code,is_day,pressure_msl&wind_speed_unit=kn&current=temperature_2m,apparent_temperature,relative_humidity_2m&models=${model}`).then(r=>{if(!r.ok)throw 0;return r.json()}),
+      fetch(`https://api.open-meteo.com/v1/forecast?${q}&forecast_days=16&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,weather_code,is_day,pressure_msl&wind_speed_unit=kn&current=temperature_2m,apparent_temperature,relative_humidity_2m&models=${model}`).then(async r=>{if(!r.ok){let w='';try{w=(await r.json()).reason||''}catch(e){}throw new Error(`forecast service said ${r.status}${w?': '+w:''}`)}return r.json()}),
       nearSyd?fetch(`https://api.open-meteo.com/v1/forecast?latitude=-33.946&longitude=151.177&timezone=Australia%2FSydney&forecast_days=16&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&models=${model}`).then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null),
       fetch(`https://marine-api.open-meteo.com/v1/marine?${q}&forecast_days=8&hourly=wave_height`).then(r=>r.ok?r.json():null).catch(()=>null)
     ]);
@@ -524,7 +524,7 @@ async function load(){
     $('status').textContent=gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:'No BOM station nearby; using forecast temperature. ')+'Forecast updated '+new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});
   }catch(e){
     tzShift=0;data=sampleData();sample=true;
-    $('status').innerHTML='<span class="flag">Sample data</span> '+esc(gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:''))+'Can\'t reach the forecast service right now (offline?), showing sample data.';
+    $('status').innerHTML='<span class="flag">Sample data</span> '+esc(gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:''))+'Couldn\'t get the forecast, showing sample data. Reason: '+esc(e&&e.message?e.message:String(e))+'. Reopen the app to try again.';
   }
   data.st=L.st;makeDays();render();if(L.st)loadObs(L.st);warnAt=Date.now();loadWarns();
 }
