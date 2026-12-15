@@ -1,4 +1,4 @@
-"""Copy the latest BOM Sydney (Terrey Hills) rain radar frames.
+"""Copy the latest BOM Sydney (Terrey Hills) and Melbourne (Laverton) rain radar frames.
 
 BOM doesn't let other websites show its radar pictures, and too many requests
 from a phone get blocked. So this runs on GitHub every 10 minutes, copies the
@@ -8,7 +8,8 @@ the map layers, and the app shows them from GitHub instead.
 import ftplib, io, json, os, re, sys, time, urllib.request
 
 OUT = sys.argv[1]
-PRODUCTS = ["IDR714", "IDR713", "IDR712"]  # 64 km, 128 km, 256 km
+PRODUCTS = ["IDR714", "IDR713", "IDR712",  # Sydney (Terrey Hills) 64, 128, 256 km
+            "IDR024", "IDR023", "IDR022"]  # Melbourne (Laverton) 64, 128, 256 km
 FRAMES = 7
 LAYERS = ["background", "topography", "catchments", "range", "locations"]
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
