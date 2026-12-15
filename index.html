@@ -494,7 +494,7 @@ async function load(){
   const q=`latitude=${L.lat}&longitude=${L.lon}&timezone=auto`;
   try{
     const [f,ap,m]=await Promise.all([
-      fetch(`https://api.open-meteo.com/v1/forecast?${q}&forecast_days=16&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,weather_code,is_day&wind_speed_unit=kn&current=temperature_2m,apparent_temperature,relative_humidity_2m&models=${model}`).then(r=>{if(!r.ok)throw 0;return r.json()}),
+      fetch(`https://api.open-meteo.com/v1/forecast?${q}&forecast_days=16&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,weather_code,is_day,pressure_msl&wind_speed_unit=kn&current=temperature_2m,apparent_temperature,relative_humidity_2m&models=${model}`).then(r=>{if(!r.ok)throw 0;return r.json()}),
       nearSyd?fetch(`https://api.open-meteo.com/v1/forecast?latitude=-33.946&longitude=151.177&timezone=Australia%2FSydney&forecast_days=16&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&models=${model}`).then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null),
       fetch(`https://marine-api.open-meteo.com/v1/marine?${q}&forecast_days=8&hourly=wave_height`).then(r=>r.ok?r.json():null).catch(()=>null)
     ]);
@@ -506,7 +506,7 @@ async function load(){
     if(m&&m.hourly)m.hourly.time.forEach((s,i)=>wm.set(s,m.hourly.wave_height[i]));
     const ok=H.time.map((_,i)=>H.temperature_2m[i]!=null&&H.wind_speed_10m[i]!=null);
     const pick=a=>a.filter((_,i)=>ok[i]);
-    data={t:pick(H.time).map(s=>new Date(s)),sp:pick(H.wind_speed_10m),gu:pick(H.wind_gusts_10m.map((g,i)=>g??H.wind_speed_10m[i])),di:pick(H.wind_direction_10m),te:pick(H.temperature_2m),pr:pick(H.precipitation_probability),rn:pick(H.precipitation),wc:pick(H.weather_code),dy:pick(H.is_day),wv:pick(H.time.map(s=>wm.get(s)??null)),sl:pick(H.time.map(s=>tm.get(s)??null)),cur:null,fc:f.current||null};
+    data={t:pick(H.time).map(s=>new Date(s)),sp:pick(H.wind_speed_10m),gu:pick(H.wind_gusts_10m.map((g,i)=>g??H.wind_speed_10m[i])),di:pick(H.wind_direction_10m),te:pick(H.temperature_2m),pr:pick(H.precipitation_probability),rn:pick(H.precipitation),wc:pick(H.weather_code),dy:pick(H.is_day),pm:pick(H.pressure_msl||[]),wv:pick(H.time.map(s=>wm.get(s)??null)),sl:pick(H.time.map(s=>tm.get(s)??null)),cur:null,fc:f.current||null};
     data.ap=new Map();if(ap&&ap.hourly)ap.hourly.time.forEach((t,i)=>data.ap.set(new Date(t).getTime(),[ap.hourly.wind_direction_10m[i],ap.hourly.wind_speed_10m[i]]));
     sample=false;
     $('status').textContent=gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:'No BOM station nearby; using forecast temperature. ')+'Forecast updated '+new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});
@@ -525,7 +525,7 @@ async function loadObs(id){
     const o=j.stations[id];if(!o||o.air_temp==null)throw 0;
     const u=o.aifstime_utc,at=Date.UTC(+u.slice(0,4),+u.slice(4,6)-1,+u.slice(6,8),+u.slice(8,10),+u.slice(10,12));
     if(Date.now()-at>3*3600e3){data.obsErr='old';throw 0}
-    data.cur={temp:o.air_temp,feels:o.apparent_t,hum:o.rel_hum,press:o.press_msl,name:o.name,time:o.local_date_time};data.obsErr=null;
+    data.cur={temp:o.air_temp,feels:o.apparent_t,hum:o.rel_hum,press:o.press_msl,press3:o.press_3h,name:o.name,time:o.local_date_time};data.obsErr=null;
     // BOM's actual 5:30 am reading this morning (for the Gym card after the gym)
     const g=o.at0530;data.gym=null;
     if(g&&g.air_temp!=null&&g.aifstime_utc){const v=g.aifstime_utc,gt=new Date(Date.UTC(+v.slice(0,4),+v.slice(4,6)-1,+v.slice(6,8),+v.slice(8,10),+v.slice(10,12)));
@@ -644,13 +644,22 @@ function renderHero(i){
   ${nearSyd?`<p class="plt pl${p||0}">${PLANE} ${['No landings over Simmons St','Landings over Simmons St possible','Landing over Simmons St now'][p]}</p>`:''}</div>
   <div class="cmp">${compassSvg(data.di[i],col(data.sp[i]),Math.round(cv(data.sp[i])))}${nearSyd?`<span class="badge pl${p}" role="img" aria-label="${['No planes landing over Simmons St','Planes may land over Simmons St (light winds)','Planes landing over Simmons St'][p]}">${PLANE.replace('fill="currentColor"','')}</span>`:''}${(mp=>`<span class="hmoon" title="${esc(moonName(mp))}">${moonSvg(mp,13)}</span>`)(moonP(new Date()))}</div>`;
 }
+// Pressure trend over the last 3 hours: BOM readings when we have them, else the forecast model.
+// Up/down if it moved 1 hPa or more, otherwise a flat arrow (steady).
+function pTrend(i){
+  const c=data.cur;let d=null;
+  if(c&&c.press!=null&&c.press3!=null)d=c.press-c.press3;
+  else if(data.pm&&i>=3&&data.pm[i]!=null&&data.pm[i-3]!=null)d=data.pm[i]-data.pm[i-3];
+  if(d==null)return'';
+  return d>=1?' ↑':d<=-1?' ↓':' →';
+}
 function renderNow(){
   const i=nowIdx(),c=data.cur;
   const cells=[
     [`${Math.round(cv(data.gu[i]))} ${U()}`,'Gusts'],
     [data.wv[i]!=null?`${data.wv[i]} m`:'–','Waves'],
     [`${data.pr[i]??'–'}%`,'Rain'],
-    [c&&c.press!=null?`${Math.round(c.press)}`:'–','Pressure']
+    [c&&c.press!=null?`${Math.round(c.press)}${pTrend(i)}`:(data.pm&&data.pm[i]!=null?`${Math.round(data.pm[i])}${pTrend(i)}`:'–'),'Pressure']
   ];
   renderHero(i);
   $('now').innerHTML=cells.map(([a,b])=>`<div><small>${esc(b)}</small><strong>${esc(a)}</strong></div>`).join('');
