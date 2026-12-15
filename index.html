@@ -354,10 +354,10 @@ const LOCS=[
  {n:'Perth',lat:-31.953,lon:115.857,g:1},
  {n:'Hobart',lat:-42.882,lon:147.327,g:1},
  {n:'Darwin',lat:-12.463,lon:130.842,g:1},
- // Bali (index 14-16)
- {n:'Denpasar',lat:-8.65,lon:115.217,g:2},
- {n:'Ubud',lat:-8.507,lon:115.263,g:2},
- {n:'Nusa Lembongan',lat:-8.678,lon:115.452,g:2}
+ // Bali (index 14-16; listed with the main places at the top)
+ {n:'Denpasar',lat:-8.65,lon:115.217},
+ {n:'Ubud',lat:-8.507,lon:115.263},
+ {n:'Nusa Lembongan',lat:-8.678,lon:115.452}
 ];
 const FIXED=LOCS.length; // a searched city goes after these
 const inAU=(lat,lon)=>lat<-9&&lat>-45&&lon>112&&lon<155;
@@ -455,7 +455,7 @@ const myCity=store.get('city',null);if(myCity&&myCity.n)LOCS.push({n:myCity.n,la
 if(myCity&&myCity.n&&st.loc===14&&!store.get('baliMoved',0)){st.loc=FIXED;store.set('loc2',st.loc)} // searched city used to sit at 14, before the Bali spots
 store.set('baliMoved',1);
 const fillLoc=()=>{const o=(l,i)=>`<option value="${i}">${esc(l.n)}</option>`;
-  $('loc').innerHTML=LOCS.map((l,i)=>l.g?'':o(l,i)).join('')+'<optgroup label="Bali">'+LOCS.map((l,i)=>l.g===2?o(l,i):'').join('')+'</optgroup><optgroup label="Other cities">'+LOCS.map((l,i)=>l.g===1?o(l,i):'').join('')+'<option value="search">Search another city…</option></optgroup>';
+  $('loc').innerHTML=LOCS.map((l,i)=>l.g?'':o(l,i)).join('')+'<optgroup label="Other cities">'+LOCS.map((l,i)=>l.g===1?o(l,i):'').join('')+'<option value="search">Search another city…</option></optgroup>';
   $('loc').value=LOCS[st.loc]?st.loc:0};
 fillLoc();$('model').value=st.model;
 for(const e of document.querySelectorAll('.lg'))e.innerHTML='Wind strength (kn): '+RAMP.map(([v,c])=>`<span><i style="background:${c}"></i> ${v}+</span>`).join('');
