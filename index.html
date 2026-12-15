@@ -881,12 +881,15 @@ function warnList(){
     // only what matters here: fires, rain (storms, floods, heavy rain) and extreme heat, plus tsunami
     if(!['storm','heatwave','fire','flood','tsunami','severe'].includes(w.kind))continue;
     if(w.kind==='severe'&&!/rain|flood/i.test([w.title,w.headline,w.summary].join(' ')))continue;
-    const red=r.level==='red',when=(w.issued||'').replace(/^Issued at /i,'issued ').replace(/\s*(EDT|EST|AEDT|AEST)?\s*on\s+/,' ').replace(/,? \w+day,?/,'').replace(/ \d{4}\.?$/,'');
+    // BOM heatwave warnings cover whole districts ("Metropolitan" runs from Bondi to Penrith), so only show one
+    // when your own spot gets hot too: 30°+ in the next 3 days; red only when it reaches 35°+ here
+    let peak=null;if(w.kind==='heatwave'&&data&&days.length){peak=days.slice(0,3).reduce((a,x)=>x.hi>a.hi?x:a);if(peak.hi<30)continue}
+    const red=r.level==='red'&&(!peak||peak.hi>=35),when=(w.issued||'').replace(/^Issued at /i,'issued ').replace(/\s*(EDT|EST|AEDT|AEST)?\s*on\s+/,' ').replace(/,? \w+day,?/,'').replace(/ \d{4}\.?$/,'');
     let title=(r.for.match(/^(.*?Warning)\s+for\b/i)||[])[1]||w.title.replace(/\s+for\b.*$/i,'');
     let text=w.summary||r.for;
     if(w.kind==='storm'){title=r.nearby?'Severe storms nearby':'Severe thunderstorm warning';
       text=(w.headline?cap(w.headline.replace(/^for /i,'').toLowerCase())+'. ':'')+(w.summary||(r.nearby?r.for:''))}
-    else if(w.kind==='heatwave')text=`Covers ${reg==='sydney'?'Sydney':'Melbourne'}. ${w.summary||''}`;
+    else if(w.kind==='heatwave')text=`Covers ${reg==='sydney'?'Sydney':'Melbourne'}${peak?`; here up to ${Math.round(peak.hi)}° ${peak===days[0]?'today':fmtD(new Date(peak.d),{weekday:'long'})}`:''}. ${w.summary||''}`;
     if(w.kind==='tsunami'){title=w.title.replace(/\s+for\b.*$/i,'');text=r.for+(w.summary&&w.summary!==r.for?' '+w.summary:'')}
     out.push([red,{storm:'storm',heatwave:'heat',fire:'fire',flood:'flood',tsunami:'wave'}[w.kind]||'warn',cap(title.toLowerCase()).replace(/\bnsw\b/i,'NSW'),text,'BOM'+(when?' · '+when:''),w.link]);
   }
