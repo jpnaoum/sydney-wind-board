@@ -126,15 +126,16 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 #warns:empty{display:none}
 .bcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px 10px}
 .bcard h2{font-size:13px;margin:0 0 6px;letter-spacing:.02em;text-transform:uppercase;color:var(--mut);font-weight:600}
-.bgs{display:flex;gap:10px}.bg{display:flex;flex-direction:column;gap:3px}.bg>small{font-size:11px;color:var(--mut);font-weight:600}.brow{display:flex;gap:5px}.brow .bt{width:50px}
-.bt{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;border:1.5px solid}
-.bt svg{width:24px;height:24px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.bt em{font-style:normal;font-size:12px;font-weight:700;line-height:1.1}
-.bt.gym{background:linear-gradient(160deg,#ffd6a5,#f7a6a0 60%,#c9a0dc);border-color:#e58a7a;color:#4a1a2a}.bt.gym svg{stroke:#7a2a3a}
-.bt.umb{background:#e3effb;border-color:#a9cbee;color:#0c2a4a}.bt.umb svg{stroke:#2e5f8f}
-.bt.eve{background:#3b6fb6;border-color:#2a5a9c;color:#fff}.bt.eve svg{stroke:#e3f0fc}
-.bt.ngt{background:#0f2a52;border-color:#081a36;color:#fff}.bt.ngt svg{stroke:#cfe0f5}
-.bt.off{opacity:.38;filter:saturate(.5)}.wrow{display:flex;gap:6px;flex-wrap:wrap}
+.bgs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bg{display:flex;flex-direction:column;gap:3px;min-width:0}.bg>small{font-size:12px;color:var(--mut);font-weight:600}
+.bc{display:flex;align-items:center;justify-content:space-between;gap:2px;border-radius:12px;padding:8px 6px 8px 9px;border:1.5px solid;min-height:48px}
+.bc b{font-size:24px;font-weight:600;line-height:1;letter-spacing:-.02em}
+.bc .bw{line-height:0;flex:none}.bc .bw svg{width:26px;height:26px}
+.bc .bu{line-height:0;flex:none;width:22px}.bc .bu svg{width:22px;height:22px}.bu.wet{color:#d62c1f}.bu.maybe{color:#8a8f98}
+.bc.mor{background:linear-gradient(160deg,#ffd9a0,#f6b77e 70%,#eea98a);border-color:#e09a6a;color:#3a1c0c}
+.bc.day{background:linear-gradient(160deg,#d9dcfb,#c3cdf6);border-color:#a6b2e6;color:#141a3a}
+.bc.ngt{background:#0f2a7a;border-color:#081a52;color:#fff}.bc.ngt .bu.maybe{color:#b4bccb}
+@media (max-width:380px){.bc{padding:7px 4px 7px 7px}.bc b{font-size:21px}.bc .bw svg{width:22px;height:22px}.bc .bu,.bc .bu svg{width:19px;height:19px}}
+.wrow{display:flex;gap:6px;flex-wrap:wrap}
 .wc{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:46px;padding:4px 6px;border-radius:10px;font-family:inherit;font-size:11px;font-weight:600;line-height:1.2;cursor:pointer}
 .wc svg{width:22px;height:22px;margin:0}.wc.r{background:light-dark(#fde8e8,#4a1518);border:1.5px solid #d92d2d;color:light-dark(#b01c1c,#ff8a8a)}
 .wc.a{background:light-dark(#fff4e5,#3a2a12);border:1.5px solid #f59e3b;color:light-dark(#8a4a00,#ffc27a)}.wc.on{box-shadow:0 0 0 2px var(--ink)}
@@ -558,50 +559,40 @@ const RIC={
  sun:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f0a020" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg>',
  umb:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12a9.5 9.5 0 0 1 19 0z" fill="currentColor" fill-opacity=".25"/><path d="M12 2.5v1M12 12v7a2 2 0 0 0 4 0"/></svg>',
  moon:'<svg width="16" height="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3a9 9 0 1 0 6 14.5A7.5 7.5 0 0 1 15 3z" fill="#f3ecd2"/></svg>'};
-// lowest temperature from 5 pm (or now) up to h1 o'clock; tomorrow evening once h1 has passed
-function lowTo(h1){
-  const now=cityNow(),a=new Date(now),b=new Date(now);a.setHours(17,0,0,0);b.setHours(h1,0,0,0);
-  if(b<=now){a.setDate(a.getDate()+1);b.setDate(b.getDate()+1)}const s=a<now?new Date(now.getTime()-3599e3):a;
-  const ix=data.t.map((_,i)=>i).filter(i=>data.t[i]>=s&&data.t[i]<=b);if(!ix.length)return null;
-  const lo=ix.reduce((m,i)=>data.te[i]<data.te[m]?i:m,ix[0]);
-  return {lo,b,pr:Math.max(...ix.map(i=>data.pr[i]??0)),day:b.getDate()===now.getDate()?'tonight':fmtD(b,{weekday:'short'})};
-}
 function at(t){ // interpolate hourly values at time t
   const i=data.t.findIndex(d=>d>t);if(i<1)return null;const a=i-1,f=(t-data.t[a])/(data.t[i]-data.t[a]),l=k=>data[k][a]==null?null:data[k][a]+(data[k][i]-data[k][a])*f;
   return {te:l('te'),sp:l('sp'),gu:l('gu'),pr:Math.max(data.pr[a]??0,data.pr[i]??0),di:data.di[f<.5?a:i]};
 }
-// "Bring" card: Gym 5:30 (dawn colours), Umbrella (pale blue), Jumper up to 9 pm (evening blue),
-// Jumper up to 11 pm (night blue). Things not needed are faded.
-const BIC={
- gym:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/><path d="M2 19.5h20" opacity=".5"/><path d="M9 19.5a3 3 0 0 1 6 0" opacity=".7"/>',
- umb:'<path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v7a2 2 0 0 0 4 0"/>',
- pants:'<path d="M6 3h12l1 18h-5l-2-11-2 11H5z"/><path d="M6 6h12" opacity=".6"/>',
- jumper:'<path d="M8 3l-5 4 2.5 4L7 10v11h10V10l1.5 1 2.5-4-5-4a4 4 0 0 1-8 0z"/><path d="M7 18h10" opacity=".6"/>'};
-// small squares: icon and Yes / No (details in the tooltip / screen reader label)
-const btile=(cls,ic,lab,v,sm,need,off)=>`<div class="bt ${cls}${off?' off':''}" title="${esc(`${lab} ${sm}: ${v}, ${need}`)}" aria-label="${esc(`${lab} ${sm}: ${v}, ${need}`)}"><svg viewBox="0 0 24 24" aria-hidden="true">${BIC[ic]}</svg><em>${off?'No':'Yes'}</em></div>`;
+// "Bring" card (user mockup, Dec 2026): three coloured cards, Morning (5:30 am, dawn colours),
+// Day (the day's high, pale lilac blue) and Evening (11 pm, night blue). Each shows the temperature,
+// a sky symbol and an umbrella: red = rain likely (50%+), grey = rain possible (25-49%), none when dry.
+const UMB='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12.5a9.5 9.5 0 0 1 19 0z" fill="currentColor"/><path d="M12 2.5v1.2M12 12.5v6.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 function rainPeak(from,to){ // highest rain chance between two times
   const ix=data.t.map((_,i)=>i).filter(i=>data.t[i]>=from&&data.t[i]<=to);if(!ix.length)return null;
-  const pk=Math.max(...ix.map(i=>data.pr[i]??0)),first=ix.find(i=>(data.pr[i]??0)>=50);return {pk,first,ix};
+  return {pk:Math.max(...ix.map(i=>data.pr[i]??0)),ix};
 }
+const nearI=t=>{let b=0;data.t.forEach((d,i)=>{if(Math.abs(d-t)<Math.abs(data.t[b]-t))b=i});return b};
 function bring(){
-  const now=cityNow(),M=[],D=[],E=[],day0=d=>d.getDate()===now.getDate()?'today':d.getDate()===new Date(now.getTime()+864e5).getDate()?'tomorrow':fmtD(d,{weekday:'short'});
-  // morning (gym 5:30): until 9 am keep this morning (BOM's real 5:30 reading once it's in), then tomorrow's forecast
+  const now=cityNow(),H=36e5,day0=d=>d.getDate()===now.getDate()?'today':d.getDate()===new Date(now.getTime()+864e5).getDate()?'tomorrow':fmtD(d,{weekday:'short'});
+  const umb=pk=>pk>=50?{c:'wet',t:`Umbrella: rain likely (${pk}%)`}:pk>=25?{c:'maybe',t:`Umbrella maybe: ${pk}% chance of rain`}:null;
+  const card=(cls,name,when,tv,k,pk)=>{const u=umb(pk),lab=`${name} ${when}: ${tv}°, ${WXN[k]}, ${pk}% chance of rain${u?'. '+u.t:''}`;
+    return `<div class="bg"><small>${name}</small><div class="bc ${cls}" title="${esc(lab)}" aria-label="${esc(lab)}" role="img"><b>${tv}°</b><span class="bw">${WX[k]}</span>${u?`<span class="bu ${u.c}">${UMB}</span>`:'<span class="bu"></span>'}</div></div>`};
+  const out=[];
+  // Morning: 5:30 am. Until 9 am keep this morning (BOM's real 5:30 reading once it's in), then tomorrow
   const r=ROUTINE[0],g=new Date(now);g.setHours(r.h,r.m,0,0);
-  const keep=g<=now&&now.getHours()<9&&data.gym;if(g<=now&&!keep)g.setDate(g.getDate()+1);const v=at(g);
-  if(v){const tv=Math.round(keep?data.gym.temp:v.te),day=keep?'this morning':day0(g);
-    M.push(btile('gym','jumper','Jumper 5:30am',tv+'°',day,tv<JUMPER?'Yes':'No',tv>=JUMPER));
-    M.push(btile('gym','pants','Long pants 5:30am',tv+'°',day,tv<12?'Yes':'No',tv>=12))}
-  // daytime umbrella: now (or 7 am) until 5 pm; after 5 pm it looks at tomorrow
-  const d1=new Date(now),d2=new Date(now);d2.setHours(17,0,0,0);
-  if(d2<=now){d1.setDate(d1.getDate()+1);d1.setHours(7,0,0,0);d2.setDate(d2.getDate()+1)}else d1.setTime(now.getTime()-3599e3);
-  const u=rainPeak(d1,d2);if(u){const wet=u.pk>=50;D.push(btile('umb','umb','Umbrella daytime',u.pk+'%',day0(d2)+' until 5pm',wet?'Yes':'No',!wet))}
-  // evening: jumper up to 9 pm, jumper up to 11 pm, umbrella 5-11 pm
-  for(const [h,cls,lab] of [[21,'eve','up to 9pm'],[23,'ngt','up to 11pm']]){const e=lowTo(h);if(!e)continue;
-    const tv=Math.round(data.te[e.lo]);E.push(btile(cls,'jumper','Jumper',tv+'°',e.day==='tonight'?lab:e.day+' '+lab,tv<JUMPER?'Yes':'No',tv>=JUMPER))}
+  const keep=g<=now&&now.getHours()<9;if(g<=now&&!keep)g.setDate(g.getDate()+1);const v=at(g);
+  if(v){const tv=Math.round(keep&&data.gym?data.gym.temp:v.te),m=rainPeak(new Date(g-1.5*H),new Date(+g+1.5*H));
+    out.push(card('mor','Morning','5:30am '+(keep?'this morning':day0(g)),tv,nowWx(nearI(g)),m?m.pk:0))}
+  // Day: the day's high and sky, umbrella 7 am to 5 pm; after 5 pm it shows tomorrow
+  const d1=new Date(now),d2=new Date(now);d1.setHours(7,0,0,0);d2.setHours(17,0,0,0);
+  if(d2<=now){d1.setDate(d1.getDate()+1);d2.setDate(d2.getDate()+1)}else if(d1<now)d1.setTime(now.getTime()-H+1);
+  const td=(days||[]).find(d=>dkey(d.d)===dkey(d2));
+  if(td){const u=rainPeak(d1,d2);out.push(card('day','Day',day0(d2),Math.round(td.hi),dayWx(td.ix),u?u.pk:0))}
+  // Evening: 11 pm temperature and sky, umbrella 5 to 11 pm
   const e1=new Date(now),e2=new Date(now);e1.setHours(17,0,0,0);e2.setHours(23,0,0,0);if(e2<=now){e1.setDate(e1.getDate()+1);e2.setDate(e2.getDate()+1)}
-  const ue=rainPeak(e1<now?new Date(now.getTime()-3599e3):e1,e2);if(ue){const wet=ue.pk>=50;E.push(btile('ngt','umb','Umbrella evening',ue.pk+'%',(e2.getDate()===now.getDate()?'tonight':day0(e2))+' 5-11pm',wet?'Yes':'No',!wet))}
-  const grp=(n,a)=>a.length?`<div class="bg"><small>${n}</small><div class="brow">${a.join('')}</div></div>`:'';
-  return M.length+D.length+E.length?`<div class="bcard"><h2>Bring</h2><div class="bgs">${grp('Morning',M)}${grp('Day',D)}${grp('Evening',E)}</div></div>`:'';
+  const ve=at(e2);if(ve){const ue=rainPeak(e1<now?new Date(now.getTime()-H+1):e1,e2);
+    out.push(card('ngt','Evening','11pm '+(e2.getDate()===now.getDate()?'tonight':day0(e2)),Math.round(ve.te),nowWx(nearI(e2)),ue?ue.pk:0))}
+  return out.length?`<div class="bcard"><h2>Bring</h2><div class="bgs">${out.join('')}</div></div>`:'';
 }
 function alerts(){
   const ni=nowIdx(),now=data.t[ni],end=new Date(now);end.setHours(23,0,0,0);
