@@ -27,6 +27,7 @@ header{background:var(--head);color:#eaf4ff;padding-bottom:0}
 .top{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between}
 h1{font-weight:300;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0;text-wrap:balance}
 h1 b{font-weight:700}
+.ltime{margin:2px 0 0;font-size:15px;font-weight:600;opacity:.9}
 h2{font-size:20px;margin:0 0 10px;font-weight:700}
 .sub{color:#8fb4d6;margin:6px 0 0;font-size:15px}
 .ctl{display:flex;flex-wrap:wrap;gap:10px}
@@ -199,6 +200,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
   <div class="top">
     <div>
       <h1><b id="place">Sydney Harbour</b> weather</h1>
+      <p class="ltime" id="ltime" hidden></p>
       <p class="sub" id="status" title="Tap to show all" onclick="this.classList.toggle('open')">Loading forecast…</p>
     </div>
     <div class="ctl">
@@ -526,7 +528,7 @@ async function load(){
     tzShift=0;data=sampleData();sample=true;
     $('status').innerHTML='<span class="flag">Sample data</span> '+esc(gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:''))+'Couldn\'t get the forecast, showing sample data. Reason: '+esc(e&&e.message?e.message:String(e))+'. Reopen the app to try again.';
   }
-  data.st=L.st;makeDays();render();if(L.st)loadObs(L.st);warnAt=Date.now();loadWarns();
+  data.st=L.st;makeDays();render();showLocalTime();if(L.st)loadObs(L.st);warnAt=Date.now();loadWarns();
 }
 
 async function loadObs(id){
@@ -902,6 +904,12 @@ const WIC=c=>({
 // keep the warnings fresh: every 5 minutes while the app is open, and straight away when it comes back to the front
 let warnAt=0;
 setInterval(()=>{if(document.visibilityState==='visible'&&data){warnAt=Date.now();loadWarns()}},5*60e3);
+// Local time at the place being viewed, shown when it differs from the phone's own time
+function showLocalTime(){const e=$('ltime');if(!e)return;if(sample||Math.abs(tzShift)<60e3){e.hidden=true;return}
+  const t=cityNow(),me=new Date(),dd=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(me.getFullYear(),me.getMonth(),me.getDate()))/864e5);
+  const h=Math.round(tzShift/36e5*2)/2;
+  e.textContent=`🕐 ${t.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})} there${dd?` (${dd>0?'tomorrow':'yesterday'})`:''} · ${Math.abs(h)} h ${h<0?'behind':'ahead of'} you`;e.hidden=false}
+setInterval(showLocalTime,30e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&Date.now()-warnAt>60e3){warnAt=Date.now();loadWarns()}});
 const wIcon=(c,red)=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="${red?'#d92d2d':'#e07b00'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WIC(c)}</svg>`;
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
