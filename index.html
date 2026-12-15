@@ -140,6 +140,8 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .wc{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:46px;padding:4px 6px;border-radius:10px;font-family:inherit;font-size:11px;font-weight:600;line-height:1.2;cursor:pointer}
 .wc svg{width:22px;height:22px;margin:0}.wc.r{background:light-dark(#fde8e8,#4a1518);border:1.5px solid #d92d2d;color:light-dark(#b01c1c,#ff8a8a)}
 .wc.a{background:light-dark(#fff4e5,#3a2a12);border:1.5px solid #f59e3b;color:light-dark(#8a4a00,#ffc27a)}.wc.on{box-shadow:0 0 0 2px var(--ink)}
+@keyframes wfl{50%{background:#d92d2d;border-color:#d92d2d;color:#fff}}@keyframes wfls{50%{stroke:#fff}}.wc.fl{animation:wfl 1s ease-in-out infinite}.wc.fl svg{animation:wfls 1s ease-in-out infinite}
+.calb{font:inherit;font-size:13px;padding:4px 10px;border-radius:999px;background:var(--panel);color:var(--ink);border:1px solid var(--line);cursor:pointer}
 .wdet{display:grid;gap:2px;margin-top:6px;padding:6px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
 .wd{font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}.wd.r{color:light-dark(#b01c1c,#ff8a8a)}.wd small{font-weight:400;color:var(--mut);font-size:12px}.al.wcard{flex-direction:column;gap:2px;padding:6px 12px;border-radius:12px}.al.wcard.red{border-width:1.5px}
 .wl{display:flex;align-items:center;gap:8px;min-height:26px;color:inherit;text-decoration:none;white-space:nowrap;overflow:hidden}
@@ -264,6 +266,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
           <li>Waves: <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a></li>
           <li>Overseas: Open-Meteo picks the best local national model, such as NOAA in the US or DWD in Europe</li>
         </ul>
+        <p class="note" id="calNote"></p>
         <p class="note">Data © Commonwealth of Australia, Bureau of Meteorology; Open-Meteo under CC BY 4.0. Personal, non-commercial use. Check official BOM warnings before going out.</p>
       </div>
     </div>
@@ -851,7 +854,26 @@ let warnJ=null;
 async function loadWarns(){
   try{warnJ=await fetch('https://raw.githubusercontent.com/jpnaoum/sydney-wind-board/bom-data/warnings.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()})}
   catch(e){warnJ=null}
+  if(store.get('calUrl','')&&Date.now()-calAt>15*60e3)await loadCal();
   render();
+}
+// Calendar fire check: a small script in your own Google account (calendar/fire-check.gs) lists the places in
+// today's calendar with their map position. Its private link is kept on this phone only, never on GitHub.
+let calJ=null,calAt=0;
+async function loadCal(){
+  const u=store.get('calUrl','');calJ=null;if(!u)return;
+  try{calJ=await fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});calAt=Date.now()}catch(e){calJ={err:1}}
+}
+function calUI(){
+  const el=$('calNote'),u=store.get('calUrl',''),n=calJ&&calJ.events?calJ.events.length:0;
+  el.innerHTML=u?`Calendar fire check is on${calJ&&calJ.err?' (could not reach your calendar just now)':` (${n} place${n===1?'':'s'} in your calendar today and tomorrow)`}: the Fire symbol flashes when somewhere you'll be today is close to a fire and the wind is strong. <button type="button" class="calb" id="calBtn">Turn off</button>`
+    :`<button type="button" class="calb" id="calBtn">Connect calendar for fire check</button> Flashes the Fire symbol when a place in today's calendar is close to a fire and the wind is strong.`;
+  $('calBtn').onclick=async()=>{
+    if(u){store.set('calUrl','');calJ=null;render();return}
+    const v=(prompt('Paste the link of your calendar script (starts with https://script.google.com/)')||'').trim();
+    if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)){if(v)alert('That link should start with https://script.google.com/');return}
+    store.set('calUrl',v);await loadCal();render();
+  };
 }
 const WIC=c=>({
  storm:`<path d="M7 15a5 5 0 1 1 1.6-9.7A6 6 0 0 1 20 9a4 4 0 0 1-1 7.9"/><path d="M13 12l-3 5h4l-3 5"/>`,
@@ -872,6 +894,12 @@ setInterval(()=>{if(document.visibilityState==='visible'&&data){warnAt=Date.now(
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&Date.now()-warnAt>60e3){warnAt=Date.now();loadWarns()}});
 const wIcon=(c,red)=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="${red?'#d92d2d':'#e07b00'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WIC(c)}</svg>`;
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+// strong wind for fires: 30 km/h+ (16 kn) or gusts 50 km/h+ (27 kn) between two times; returns a short label or ''
+function strongWind(a,b){
+  if(!data)return '';let sp=0,gu=0;
+  data.t.forEach((d,i)=>{const t=d.getTime();if(t+3600e3>a&&t<=b){sp=Math.max(sp,data.sp[i]||0);gu=Math.max(gu,data.gu[i]||0)}});
+  return sp>=16||gu>=27?`wind ${Math.round(cv(sp))}–${Math.round(cv(gu))} ${U()}`:'';
+}
 function warnList(){
   const out=[]; // [red?, icon, title, text, source, link]
   const reg=km(curLat,curLon,-33.87,151.21)<100?'sydney':km(curLat,curLon,-37.81,144.96)<100?'melbourne':null;
@@ -904,11 +932,27 @@ function warnList(){
   // fires and emergencies (NSW RFS Fires Near Me, VicEmergency): Emergency / Watch and Act within 50 km,
   // Advice within 25 km, anything else burning within 8 km
   if(fresh&&j.fires){
+    // strong wind here now or in the next 3 hours: any fire burning within 25 km counts, turns red and flashes
+    const sw=strongWind(Date.now(),Date.now()+3*3600e3);
     const f=j.fires.map(x=>({...x,d:km(curLat,curLon,x.lat,x.lon)})).filter(x=>{
       const big=/Emergency|Watch and Act/i.test(x.cat);
-      return big?x.d<50:x.fire!=='No'&&(x.cat==='Advice'?x.d<25:x.d<8)}).sort((a,b)=>a.d-b.d).slice(0,3);
-    for(const x of f){const big=/Emergency|Watch and Act/i.test(x.cat),ic=x.fire==='No'?(/flood/i.test(x.type)?'flood':/storm/i.test(x.type)?'storm':'warn'):'fire';
-      out.push([big,ic,`${cap(x.type||'Fire')} ${Math.round(x.d)} km away${x.cat&&x.cat!=='Not Applicable'?' · '+x.cat:''}`,[x.title,x.status,x.size].filter(Boolean).join(' · '),(x.src||'NSW RFS Fires Near Me')+(x.updated?' · updated '+x.updated:''),x.link||'https://www.rfs.nsw.gov.au/fire-information/fires-near-me'])}
+      return big?x.d<50:x.fire!=='No'&&(sw||x.cat==='Advice'?x.d<25:x.d<8)}).sort((a,b)=>a.d-b.d).slice(0,3);
+    for(const x of f){const big=/Emergency|Watch and Act/i.test(x.cat),ic=x.fire==='No'?(/flood/i.test(x.type)?'flood':/storm/i.test(x.type)?'storm':'warn'):'fire',hot=ic==='fire'&&!!sw;
+      out.push([big||hot,ic,`${cap(x.type||'Fire')} ${Math.round(x.d)} km away${hot?' · '+sw:''}${x.cat&&x.cat!=='Not Applicable'?' · '+x.cat:''}`,[x.title,x.status,x.size].filter(Boolean).join(' · '),(x.src||'NSW RFS Fires Near Me')+(x.updated?' · updated '+x.updated:''),x.link||'https://www.rfs.nsw.gov.au/fire-information/fires-near-me',hot])}
+  }
+  // places in today's calendar (still to come) close to a fire. A fire is most dangerous when the wind is strong, so
+  // with strong wind (30 km/h+ or gusts 50 km/h+) any fire burning within 25 km counts, and the Fire symbol flashes;
+  // Emergency and Watch and Act fires within 50 km flash whatever the wind.
+  if(fresh&&j.fires&&calJ&&calJ.events){
+    const now=Date.now(),eod=new Date();eod.setHours(24,0,0,0);
+    for(const e of calJ.events){
+      const s=Date.parse(e.start),en=Date.parse(e.end);if(en<=now||s>=eod)continue;
+      const w=e.allDay?strongWind(now,+eod):strongWind(Math.max(s,now),Math.min(en,Math.max(s,now)+3*3600e3));
+      const f=j.fires.filter(x=>x.fire!=='No').map(x=>({...x,d:km(e.lat,e.lon,x.lat,x.lon)})).filter(x=>/Emergency|Watch and Act/i.test(x.cat)?x.d<50:w||x.cat==='Advice'?x.d<25:x.d<8).sort((a,b)=>a.d-b.d)[0];
+      if(!f)continue;
+      const big=/Emergency|Watch and Act/i.test(f.cat),when=e.allDay?'today':s<=now?'now':'at '+new Date(s).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}).replace(':00','').replace(' ','');
+      out.push([big||!!w,'fire',`${cap(f.type||'Fire')} ${Math.round(f.d)} km from ${e.title||e.place} ${when}${w?' · '+w:''}${f.cat&&f.cat!=='Not Applicable'?' · '+f.cat:''}`,`${e.place}. ${[f.title,f.status,f.size].filter(Boolean).join(' · ')}`,'Your calendar + '+(f.src||'NSW RFS Fires Near Me'),f.link||'https://www.rfs.nsw.gov.au/fire-information/fires-near-me',big||!!w]);
+    }
   }
   // earthquakes (Geoscience Australia), last 48 hours: magnitude 5+ within 500 km (red),
   // 3+ within 300 km, or 2.5+ within 100 km (likely felt)
@@ -932,7 +976,7 @@ function renderWarns(){
   for(const a of [...$('alerts').querySelectorAll(':scope>.al.rain,:scope>.al.warn')]){
     all.push([false,a.classList.contains('rain')?'rain':'wind',a.querySelector('b').textContent,a.querySelector('span')?.textContent||'','',null]);a.remove()}
   const chips=new Map(); // type -> {red, items}
-  const add=(ty,w)=>{const c=chips.get(ty)||{red:false,items:[]};c.red||=w[0];c.items.push(w);chips.set(ty,c)};
+  const add=(ty,w)=>{const c=chips.get(ty)||{red:false,items:[]};c.red||=w[0];c.fl||=!!w[6]||ty==='wave';c.items.push(w);chips.set(ty,c)};
   for(const w of all){
     let ty=w[1];
     if(ty==='fire'&&/fire ban|fire danger/i.test(w[2]))ty='ban';
@@ -945,7 +989,7 @@ function renderWarns(){
   const icon=ty=>ty==='hail'?wIcon('hail',chips.get(ty).red):ty==='ban'?wIcon('ban',chips.get(ty).red):wIcon(ty,chips.get(ty).red);
   const det=wOpen?chips.get(wOpen).items.map(([red,,t,,src,href])=>{const tag=href?'a':'span';
     return `<${tag} class="wd${red?' r':''}"${href?` href="${esc(href)}" target="_blank" rel="noopener"`:''}>${esc(t)}${src?` <small>${esc(src.split(' · ')[0])}${href?' ›':''}</small>`:''}</${tag}>`}).join(''):'';
-  el.innerHTML=keys.length?`<div class="bcard"><h2>Warnings</h2><div class="wrow">${keys.map(ty=>`<button type="button" class="wc ${chips.get(ty).red?'r':'a'}${wOpen===ty?' on':''}" data-t="${ty}" aria-expanded="${wOpen===ty}">${icon(ty)}<span>${WTYPE[ty]}</span></button>`).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}</div>`:'';
+  el.innerHTML=keys.length?`<div class="bcard"><h2>Warnings</h2><div class="wrow">${keys.map(ty=>`<button type="button" class="wc ${chips.get(ty).red?'r':'a'}${chips.get(ty).fl?' fl':''}${wOpen===ty?' on':''}" data-t="${ty}" aria-expanded="${wOpen===ty}">${icon(ty)}<span>${WTYPE[ty]}</span></button>`).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}</div>`:'';
   el.querySelectorAll('.wc').forEach(b=>b.onclick=()=>{wOpen=wOpen===b.dataset.t?null:b.dataset.t;render()});
   const w={length:keys.length};
   // red dot number on the home-screen app icon = how many warnings are showing. iPhone only allows
@@ -963,7 +1007,7 @@ function renderWarns(){
 function render(){
   if(!data)return;
   const ni=nowIdx(),t0=days[0]?days[0].ix[0]:0,t1=days[0]?days[0].ix.at(-1)+1:24;
-  if(view==='today'){alerts();renderWarns();renderNow();drawTideWind($('sToday'),t0,t1);grid($('tToday'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<ni+24),true)}
+  if(view==='today'){alerts();renderWarns();calUI();renderNow();drawTideWind($('sToday'),t0,t1);grid($('tToday'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<ni+24),true)}
   if(view==='week'){const e=Math.min(data.t.length,t0+168);weekRows($('dWeek'),days.slice(0,7));drawTideWind($('sWeek'),t0,e,2);grid($('tWeek'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<e&&data.t[i].getHours()%3===0))}
   if(view==='long'){moonList();drawLong();weekRows($('dLong'),days.slice(0,16),0)}
 }

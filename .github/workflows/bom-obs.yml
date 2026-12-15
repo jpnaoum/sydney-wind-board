@@ -19,6 +19,11 @@ jobs:
       - name: Fetch weather warnings and nearby fires (BOM, NSW RFS)
         continue-on-error: true
         run: python3 scripts/bom_warnings.py /tmp/warnings.json
+      - name: Loud phone alert for tsunami warnings (ntfy)
+        continue-on-error: true
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: if [ -s /tmp/warnings.json ]; then python3 scripts/tsunami_alert.py /tmp/warnings.json; fi
       - name: Save to the bom-data branch (one commit, replaced each time)
         run: |
           mkdir /tmp/out && cd /tmp/out && git init -q -b bom-data
