@@ -23,6 +23,14 @@ for sid in ids:
         g = next((x for x in rows if str(x.get("local_date_time", "")).endswith("05:30am")), None)
         if g:
             out[sid]["at0530"] = {k: g.get(k) for k in ("local_date_time", "aifstime_utc", "air_temp")}
+        # pressure about 3 hours before the latest reading, so the app can show rising/falling
+        t0 = row.get("aifstime_utc")
+        if t0 and row.get("press_msl") is not None:
+            ts = lambda u: time.mktime(time.strptime(u, "%Y%m%d%H%M%S"))
+            old = [x for x in rows if x.get("press_msl") is not None and x.get("aifstime_utc")
+                   and 2.5 * 3600 <= ts(t0) - ts(x["aifstime_utc"]) <= 4 * 3600]
+            if old:
+                out[sid]["press_3h"] = old[0]["press_msl"]
     except Exception as e:
         errs.append(f"{sid}: {e}")
     time.sleep(0.5)
