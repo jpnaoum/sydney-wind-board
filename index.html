@@ -53,8 +53,9 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
   nav.tabs{margin-top:8px}
   nav.tabs a{padding:8px 12px;min-height:36px;font-size:15px}
 }
-.now{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px;border:1px solid var(--line)}
+.now{display:grid;grid-template-columns:repeat(var(--nc,4),minmax(0,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px;border:1px solid var(--line)}
 .now div{background:var(--panel);padding:6px 10px 7px}
+.now.c5{grid-template-columns:minmax(0,.85fr) minmax(0,.85fr) minmax(0,.7fr) minmax(0,1.05fr) minmax(0,1.35fr)}.now.c5 div{padding:6px 7px 7px}.now.c5 strong{font-size:clamp(15px,3vw,24px)}
 .now small,.card small{display:block;color:var(--mut);font-size:12px}
 .now strong{font-size:clamp(16px,3vw,24px);font-weight:600;white-space:nowrap}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:20px}
@@ -653,6 +654,21 @@ function pTrend(i){
   if(d==null)return'';
   return d>=1?' ↑':d<=-1?' ↓':' →';
 }
+// Next high or low tide from the hourly sea level: the first turning point after now.
+// The exact time is estimated by fitting a curve through the three hours around it (to the nearest 10 min).
+// hi = next is high tide, so the water is rising now (and falling if the next is low).
+function nextTide(i){
+  const s=data.sl;if(!s||s[i]==null||s[i+1]==null)return null;
+  for(let k=i+1;k<s.length-1;k++){
+    const a=s[k-1],b=s[k],c=s[k+1];if(a==null||b==null||c==null)return null;
+    if((b>=a&&b>c)||(b<=a&&b<c)){
+      const den=a-2*b+c,off=den?Math.max(-.5,Math.min(.5,(a-c)/(2*den))):0;
+      const t=new Date(data.t[k].getTime()+Math.round(off*6)*600e3);
+      return {t,hi:b>a};
+    }
+  }
+  return null;
+}
 function renderNow(){
   const i=nowIdx(),c=data.cur;
   const cells=[
@@ -661,6 +677,8 @@ function renderNow(){
     [`${data.pr[i]??'–'}%`,'Rain'],
     [c&&c.press!=null?`${Math.round(c.press)}${pTrend(i)}`:(data.pm&&data.pm[i]!=null?`${Math.round(data.pm[i])}${pTrend(i)}`:'–'),'Pressure']
   ];
+  const td=nextTide(i);if(td)cells.push([`${tfmt(td.t).replace(':00','')} ${td.hi?'↑':'↓'}`,td.hi?'High tide':'Low tide']);
+  $('now').classList.toggle('c5',cells.length>4);$('now').style.setProperty('--nc',cells.length);
   renderHero(i);
   $('now').innerHTML=cells.map(([a,b])=>`<div><small>${esc(b)}</small><strong>${esc(a)}</strong></div>`).join('');
 }
