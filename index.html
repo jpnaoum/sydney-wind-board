@@ -132,12 +132,12 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .bgs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bg{display:flex;flex-direction:column;gap:3px;min-width:0}.bg>small{font-size:12px;color:var(--mut);font-weight:600}
 .bc{display:flex;align-items:center;justify-content:space-between;gap:2px;border-radius:12px;padding:8px 6px 8px 9px;border:1.5px solid;min-height:48px}
 .bc b{font-size:24px;font-weight:600;line-height:1;letter-spacing:-.02em}
-.bc .bw{line-height:0;flex:none}.bc .bw svg{width:26px;height:26px}
+.bc .bw{line-height:0;flex:none}.bc .bw svg{width:26px;height:26px}.bc .bw.pc svg{width:34px;height:34px;margin:-4px -2px}
 .bc .bu{line-height:0;flex:none;width:22px}.bc .bu svg{width:22px;height:22px}.bu.wet{color:#d62c1f}.bu.maybe{color:#8a8f98}
 .bc.mor{background:linear-gradient(160deg,#ffd9a0,#f6b77e 70%,#eea98a);border-color:#e09a6a;color:#3a1c0c}
 .bc.day{background:linear-gradient(160deg,#d9dcfb,#c3cdf6);border-color:#a6b2e6;color:#141a3a}
 .bc.ngt{background:#0f2a7a;border-color:#081a52;color:#fff}.bc.ngt .bu.maybe{color:#b4bccb}
-@media (max-width:380px){.bc{padding:7px 4px 7px 7px}.bc b{font-size:21px}.bc .bw svg{width:22px;height:22px}.bc .bu,.bc .bu svg{width:19px;height:19px}}
+@media (max-width:380px){.bc{padding:7px 4px 7px 7px}.bc b{font-size:21px}.bc .bw svg{width:22px;height:22px}.bc .bw.pc svg{width:30px;height:30px}.bc .bu,.bc .bu svg{width:19px;height:19px}}
 .wrow{display:flex;gap:6px;flex-wrap:wrap}
 .wc{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:46px;padding:4px 6px;border-radius:10px;font-family:inherit;font-size:11px;font-weight:600;line-height:1.2;cursor:pointer}
 .wc svg{width:22px;height:22px;margin:0}.wc.r{background:light-dark(#fde8e8,#4a1518);border:1.5px solid #d92d2d;color:light-dark(#b01c1c,#ff8a8a)}
@@ -587,12 +587,17 @@ function rainPeak(from,to){ // highest rain chance between two times
   const ix=data.t.map((_,i)=>i).filter(i=>data.t[i]>=from&&data.t[i]<=to);if(!ix.length)return null;
   return {pk:Math.max(...ix.map(i=>data.pr[i]??0)),ix};
 }
+// rain cloud with the rain chance written inside it (user ask, 16 Dec)
+const RAINPC=(k,pk)=>{const dark=k!=='rainp',fill=k==='storm'?'#1f3f66':dark?'#4a7fb5':'#cfe6fb',ink=dark?'#fff':'#0c2a4a';
+  const below=k==='storm'?'<path d="M17.5 22.5l-3.2 4.6h2.8l-1.5 4.9 5-6.3h-3l1.6-3.2z" fill="#f6d743" stroke="#c9a400" stroke-width=".5" stroke-linejoin="round"/>'
+    :'<g stroke="#3b8fd9" stroke-width="2" stroke-linecap="round"><path d="M10 24.5l-1.2 3.3M16.5 24.5l-1.2 3.3M23 24.5l-1.2 3.3"/></g>';
+  return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 22h22a5 5 0 0 0 .2-10A8 8 0 0 0 11.2 9.6 6.2 6.2 0 0 0 5 22z" fill="${fill}" stroke="${dark?'#9ec3ea':'#7fb3e0'}" stroke-width=".8"/><text x="16" y="19.6" text-anchor="middle" font-size="${pk>=100?7:8.5}" letter-spacing="-.3" font-weight="700" fill="${ink}" font-family="system-ui,sans-serif">${pk}%</text>${below}</svg>`};
 const nearI=t=>{let b=0;data.t.forEach((d,i)=>{if(Math.abs(d-t)<Math.abs(data.t[b]-t))b=i});return b};
 function bring(){
   const now=cityNow(),H=36e5,day0=d=>d.getDate()===now.getDate()?'today':d.getDate()===new Date(now.getTime()+864e5).getDate()?'tomorrow':fmtD(d,{weekday:'short'});
   const umb=pk=>pk>=50?{c:'wet',t:`Umbrella: rain likely (${pk}%)`}:pk>=25?{c:'maybe',t:`Umbrella maybe: ${pk}% chance of rain`}:null;
   const card=(cls,name,when,tv,k,pk)=>{const u=umb(pk),lab=`${name} ${when}: ${tv}°, ${WXN[k]}, ${pk}% chance of rain${u?'. '+u.t:''}`;
-    return `<div class="bg"><small>${name}</small><div class="bc ${cls}" title="${esc(lab)}" aria-label="${esc(lab)}" role="img"><b>${tv}°</b><span class="bw">${WX[k]}</span>${u?`<span class="bu ${u.c}">${UMB}</span>`:'<span class="bu"></span>'}</div></div>`};
+    return `<div class="bg"><small>${name}</small><div class="bc ${cls}" title="${esc(lab)}" aria-label="${esc(lab)}" role="img"><b>${tv}°</b><span class="bw${/rain|storm/.test(k)?' pc':''}">${/rain|storm/.test(k)?RAINPC(k,pk):WX[k]}</span>${u?`<span class="bu ${u.c}">${UMB}</span>`:'<span class="bu"></span>'}</div></div>`};
   const out=[];
   // Morning: 5:30 am. Until 9 am keep this morning (BOM's real 5:30 reading once it's in), then tomorrow
   const r=ROUTINE[0],g=new Date(now);g.setHours(r.h,r.m,0,0);
