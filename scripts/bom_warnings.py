@@ -10,8 +10,10 @@ obs.json. Sources (free, personal non-commercial use, linked back in the app):
   - VicEmergency incidents and warnings (fires, floods, storms) for Victoria
   - Geoscience Australia earthquakes (last 7 days), CC BY
   - CFA fire danger ratings and total fire bans, Central district (Melbourne)
+  - BOM city forecast text (Sydney IDN10064, Melbourne IDV10450) for days that
+    mention a southerly / cool change, from the anonymous FTP feed
 """
-import html, json, re, sys, time, urllib.request
+import ftplib, html, io, json, re, sys, time, urllib.request
 import xml.etree.ElementTree as ET
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
@@ -224,11 +226,61 @@ def quakes(errs):
     return out
 
 
+# BOM's own forecast words: forecasters write "gusty southerly change", "shifting south to
+# southwesterly", "cool change" when a front is due. Each day of the city forecast is checked.
+CITY_FC = {"sydney": "IDN10064.txt", "melbourne": "IDV10450.txt"}
+DAYS = "Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday"
+CHANGE = re.compile(r"(?i)\b(?:(?:south(?:erly|westerly| to south(?:east|west)erly)|cool|wind)\s+change"
+                    r"|(?:turning|shifting|tending|becoming)\s+south(?:erly|westerly| to south(?:east|west)erly))\b")
+
+
+def forecast_changes(errs):
+    out = {}
+    try:
+        ftp = ftplib.FTP("ftp.bom.gov.au", timeout=30)
+        ftp.login()
+    except Exception as e:
+        errs.append(f"BOM forecast FTP: {e}")
+        return out
+    for city, name in CITY_FC.items():
+        buf = io.BytesIO()
+        try:
+            ftp.retrbinary("RETR /anon/gen/fwo/" + name, buf.write)
+        except Exception as e:
+            errs.append(f"{name}: {e}")
+            continue
+        text = buf.getvalue().decode("utf-8", "replace").replace("\r", "")
+        issued = next((l.strip() for l in text.split("\n") if l.strip().lower().startswith("issued at")), "")
+        days, cur = [], None
+        for line in text.split("\n"):
+            l = line.strip()
+            m = re.match(rf"^(?:Forecast for (?:the rest of )?)?((?:{DAYS})\s+\d{{1,2}}\s+[A-Z][a-z]+)(?:\s+\d{{4}})?\.?$", l)
+            if m:
+                cur = {"day": m.group(1), "rest": l.lower().startswith("forecast for the rest"), "lines": []}
+                days.append(cur)
+            elif cur is not None and l:
+                cur["lines"].append(l)
+        hits = []
+        for d in days:
+            body = re.sub(r"\s+", " ", " ".join(d["lines"]))
+            sent = next((x.strip() for x in re.split(r"(?<=\.)\s+", body) if CHANGE.search(x)), None)
+            if sent:
+                hits.append({"day": d["day"], "text": sent[:300]})
+        out[city] = {"issued": issued, "days": hits, "n": len(days)}
+        print(f"   {city} forecast: {len(days)} days, changes {hits}")
+    try:
+        ftp.quit()
+    except Exception:
+        pass
+    return out
+
+
 if __name__ == "__main__":
     errs = []
     res = {"fetched_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "bom": bom_warnings(errs), "fires": rfs_fires(errs) + vic_events(errs),
-           "quakes": quakes(errs), "danger": {"sydney": rfs_danger(errs), "melbourne": cfa_danger(errs)}}
+           "quakes": quakes(errs), "danger": {"sydney": rfs_danger(errs), "melbourne": cfa_danger(errs)},
+           "change": forecast_changes(errs)}
     print(f"{len(res['bom'])} BOM warnings, {len(res['fires'])} fire/emergency events, danger {res['danger']}")
     for w in res["bom"]:
         print("  ", w["state"], w["title"][:70], w["regions"])
