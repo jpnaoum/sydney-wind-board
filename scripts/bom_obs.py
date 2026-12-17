@@ -22,7 +22,7 @@ for sid in ids:
         # this morning's 5:30 am reading (rows are newest first), for the app's Gym card
         g = next((x for x in rows if str(x.get("local_date_time", "")).endswith("05:30am")), None)
         if g:
-            out[sid]["at0530"] = {k: g.get(k) for k in ("local_date_time", "aifstime_utc", "air_temp")}
+            out[sid]["at0530"] = {k: g.get(k) for k in ("local_date_time", "aifstime_utc", "air_temp", "apparent_t")}
         # pressure about 3 hours before the latest reading, so the app can show rising/falling
         t0 = row.get("aifstime_utc")
         if t0 and row.get("press_msl") is not None:
