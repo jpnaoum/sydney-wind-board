@@ -836,7 +836,8 @@ function grid(tb,idx,hourly){
   if(hourly)hourCharts(tb,idx);
 }
 // Hour by hour graph: temperature, chance of rain and wind on one chart, one point per hour column,
-// lined up with the sky symbols above and the plane symbols below. Wind points are direction arrows.
+// lined up with the sky symbols above and the plane symbols below. Wind points are direction arrows,
+// red when gusts are over 35 km/h.
 function hourCharts(tb,idx){
   const tds=[...tb.rows[1].cells].slice(1),sv=tb.querySelector('.hC');if(!tds.length||!sv)return;
   const L=sv.parentNode.getBoundingClientRect().left,W=sv.parentNode.clientWidth,xs=tds.map(c=>{const r=c.getBoundingClientRect();return r.left-L+r.width/2});
@@ -855,7 +856,7 @@ function hourCharts(tb,idx){
   for(let k=0;k<n;k++){const x=xs[k];
     if(pr[k]>=10)o+=lab(x,bot+14,pr[k]+'%',RC,10,700);
     o+=lab(x,wp[k][1]+35,'g'+Math.round(gu[k]),'var(--mut)',10,600);
-    o+=`<g transform="translate(${x},${wp[k][1]}) rotate(${di[k]+180})"><path d="M0,-9 L6,7 L0,3.5 L-6,7Z" fill="${col(data.sp[idx[k]])}" stroke="var(--ink)" stroke-width="1.2" stroke-linejoin="round"/></g>`+lab(x,wp[k][1]+22,Math.round(sp[k]),'var(--ink)',12);
+    o+=`<g transform="translate(${x},${wp[k][1]}) rotate(${di[k]+180})"><path d="M0,-9 L6,7 L0,3.5 L-6,7Z" fill="${data.gu[idx[k]]*1.852>35?'#e5243b':col(data.sp[idx[k]])}" stroke="var(--ink)" stroke-width="1.2" stroke-linejoin="round"/></g>`+lab(x,wp[k][1]+22,Math.round(sp[k]),'var(--ink)',12);
     o+=`<circle cx="${x}" cy="${tp[k][1]}" r="3.5" fill="${TC}"/>`+lab(x,tp[k][1]-8,Math.round(te[k]),TC,13);
   }
   sv.setAttribute('height',H+4);sv.setAttribute('width',W);sv.innerHTML=o;
