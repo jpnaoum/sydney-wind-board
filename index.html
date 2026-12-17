@@ -991,7 +991,7 @@ function warnList(){
 // Two checks, today and the next 2 days: BOM's own forecast words for the city ("gusty southerly change"), and the
 // hourly forecast here (N/W wind turning S/SW for 2+ hours, gusts 40 km/h+ or a 4°+ drop within 3 hours).
 // One symbol for the soonest change, with its time on it (user ask, 17 Dec: no card underneath). Red and flashing
-// when the wind after the change is over 25 km/h (hourly forecast, or the top speed in BOM's words); orange otherwise.
+// when the wind after the change is over 35 km/h (user, 17 Dec) (hourly forecast, or the top speed in BOM's words); orange otherwise.
 function southChange(reg,bom){
   if(!data||curLat>-25||curLat<-45||curLon<112||curLon>155)return []; // southern half of Australia only
   const name=curLat<-36.5||curLon<141?'Cool change':'Southerly';WTYPE.south=name;
@@ -1017,7 +1017,7 @@ function southChange(reg,bom){
     const h=hits.get(dkey(d))||{d};h.bom={text:x.text,sp:nums.length?Math.max(...nums):0,part,strong:/damaging|strong|vigorous|squall/i.test(x.text)};hits.set(dkey(d),h);
   }
   const first=[...hits.values()].sort((a,b)=>a.d-b.d)[0];if(!first)return [];
-  const sp=Math.max(first.sp||0,first.bom?first.bom.sp:0),hot=sp>25||!!(first.bom&&first.bom.strong);
+  const sp=Math.max(first.sp||0,first.bom?first.bom.sp:0),hot=sp>35||!!(first.bom&&first.bom.strong);
   const when=fmtD(first.d,{weekday:'short'})+' '+(first.t?hm(first.t):({'late afternoon':'late arvo',afternoon:'arvo','middle of the day':'midday'}[(first.bom.part||'').toLowerCase()]||(first.bom.part||'').toLowerCase()||''));
   const desc=[first.t&&`${first.dir} ${sp} km/h, gusts ${first.gu} km/h${first.drop>=2?`, ${first.drop}° cooler`:''}`,first.bom&&'BOM: '+first.bom.text].filter(Boolean).join('. ');
   return [[hot,'south',`${name} change ${when}`,desc,'Forecast',null,hot,`${name} ${when}`.trim()]];
