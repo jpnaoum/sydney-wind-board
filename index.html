@@ -70,6 +70,7 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .grid th,.grid td{min-width:44px;text-align:center;padding:4px 2px;white-space:nowrap;border-radius:5px}
 .grid th.rh{position:sticky;left:0;background:var(--panel);text-align:left;padding-right:10px;color:var(--mut);font-weight:400;min-width:90px;z-index:1}
 .grid .day{font-weight:700;text-align:left}
+.grid tr.hc td{padding:0}.grid tr.hc svg{display:block;overflow:visible}.grid .gl{color:var(--mut)}
 .w{color:#0a2540;font-weight:700}
 #tToday td.tp{font-weight:900;font-size:17px}
 @media (max-width:640px){
@@ -801,13 +802,43 @@ function grid(tb,idx,hourly){
   tb.innerHTML=`<tr><th class="rh"></th>${cells.map(([d,s])=>`<th colspan="${s}" class="day">${esc(s>2?d:'')}</th>`).join('')}</tr>`+
     row('Time',i=>`<td>${data.t[i].toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</td>`)+
     row('Sky',i=>{const k=skyOf(i);return k?`<td class="sky sky-${k[0]}" title="${k[1]}">${SKY[k[0]]}<span class="vh">${k[1]}</span></td>`:'<td>–</td>'})+
-    row('Temp °C',i=>`<td class="w tp" style="background:${tcol(data.te[i])}${data.te[i]>=32?';color:#fff':''}">${Math.round(data.te[i])}</td>`)+
+    (hourly?`<tr class="hc"><th class="rh" scope="row"><span style="color:#e8590c">Temp °C</span><br><br><br><span style="color:#2f7fd6">Rain %</span></th><td colspan="${idx.length}"><svg class="hTR"></svg></td></tr>`:
+    row('Temp °C',i=>`<td class="w tp" style="background:${tcol(data.te[i])}${data.te[i]>=32?';color:#fff':''}">${Math.round(data.te[i])}</td>`))+
     row('<span class="lg">Direction</span><span class="sm">Dir</span>',i=>`<td class="dr" title="${dname(data.di[i])}">${arrow(data.di[i],28)}<br><small>${dname(data.di[i])}</small></td>`)+
+    (hourly?`<tr class="hc"><th class="rh" scope="row">Wind<br><span class="gl">Gust</span><br><small>${U()}</small></th><td colspan="${idx.length}"><svg class="hW"></svg></td></tr>`:
     row(`Wind ${U()}`,i=>`<td class="w" style="background:${col(data.sp[i])}">${Math.round(cv(data.sp[i]))}</td>`)+
     row(`Gust ${U()}`,i=>`<td class="w" style="background:${col(data.gu[i])}">${Math.round(cv(data.gu[i]))}</td>`)+
-    row('Rain %',i=>`<td>${data.pr[i]??'–'}</td>`)+
+    row('Rain %',i=>`<td>${data.pr[i]??'–'}</td>`))+
     row('Waves m',i=>`<td>${data.wv[i]??'–'}</td>`)+
     (nearSyd?row('Planes',i=>{const p=planes(i);return `<td class="pl${p}" title="${['No arrivals expected','Possible arrivals (light winds)','Arrivals likely'][p]}">${p?PLANE:''}</td>`}):'');
+  if(hourly)hourCharts(tb,idx);
+}
+// Hour by hour line graphs: one point per hour column, lined up with the symbol rows above and below.
+function hourCharts(tb,idx){
+  const tds=[...tb.rows[1].cells].slice(1);if(!tds.length)return;
+  const svT=tb.querySelector('.hTR'),svW=tb.querySelector('.hW'),box=svT.parentNode,L=box.getBoundingClientRect().left,W=box.clientWidth;
+  const xs=tds.map(c=>{const r=c.getBoundingClientRect();return r.left-L+r.width/2});
+  const pts=a=>a.map(p=>p.join(',')).join(' '),lab=(x,y,t,c,fs=12,fw=700)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="${fw}" fill="${c}" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${t}</text>`;
+  const n=idx.length,TC='#e8590c',RC='#2f7fd6';
+  // Temperature + chance of rain
+  {const H=176,te=idx.map(i=>data.te[i]),pr=idx.map(i=>data.pr[i]??0);
+   // temperature in the top band, chance of rain in its own band underneath so labels never collide
+   const lo=Math.min(...te),hi=Math.max(...te),y=v=>22+(1-(v-lo)/(hi-lo||1))*76,yr=v=>H-4-v/100*58;
+   const rp=pr.map((v,k)=>[xs[k],yr(v)]),tp=te.map((v,k)=>[xs[k],y(v)]);
+   let o=`<line x1="0" x2="${W}" y1="${yr(0)}" y2="${yr(0)}" stroke="var(--line)"/><line x1="0" x2="${W}" y1="${yr(50)}" y2="${yr(50)}" stroke="var(--line)" stroke-dasharray="3 4"/>`;
+   o+=`<polygon points="${xs[0]},${yr(0)} ${pts(rp)} ${xs[n-1]},${yr(0)}" fill="${RC}" opacity=".14"/><polyline points="${pts(rp)}" fill="none" stroke="${RC}" stroke-width="2.5" stroke-linejoin="round"/>`;
+   o+=`<polyline points="${pts(tp)}" fill="none" stroke="${TC}" stroke-width="3" stroke-linejoin="round"/>`;
+   tp.forEach(([x,yy],k)=>{o+=`<circle cx="${x}" cy="${yy}" r="3.5" fill="${TC}"/>`+lab(x,yy-8,Math.round(te[k]),TC,13);
+     if(pr[k]>=10)o+=`<circle cx="${x}" cy="${rp[k][1]}" r="2.5" fill="${RC}"/>`+lab(x,rp[k][1]-5,pr[k]+'%',RC,10,600)});
+   svT.setAttribute('height',H);svT.setAttribute('width',W);svT.innerHTML=o}
+  // Wind line + gust shading
+  {const H=118,pt=16,pb=20,ih=H-pt-pb,sp=idx.map(i=>cv(data.sp[i])),gu=idx.map(i=>cv(data.gu[i]));
+   const hi=Math.max(...gu)*1.05||1,y=v=>pt+ih-v/hi*ih,wp=sp.map((v,k)=>[xs[k],y(v)]),gp=gu.map((v,k)=>[xs[k],y(v)]);
+   let o=`<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>`;
+   o+=`<polygon points="${pts(gp)} ${pts(wp.slice().reverse())}" fill="var(--mut)" opacity=".18"/><polyline points="${pts(gp)}" fill="none" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3"/>`;
+   o+=`<polyline points="${pts(wp)}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>`;
+   wp.forEach(([x,yy],k)=>{o+=`<circle cx="${x}" cy="${yy}" r="5" fill="${col(data.sp[idx[k]])}" stroke="var(--ink)" stroke-width="1"/>`+lab(x,yy+17,Math.round(sp[k]),'var(--ink)',12)+lab(x,gp[k][1]-5,Math.round(gu[k]),'var(--mut)',10,600)});
+   svW.setAttribute('height',H);svW.setAttribute('width',W);svW.innerHTML=o}
 }
 
 // High and low tides from hourly sea level: local extrema, refined with a parabola through 3 points
