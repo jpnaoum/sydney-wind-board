@@ -1018,7 +1018,7 @@ function southChange(reg,bom){
   }
   const first=[...hits.values()].sort((a,b)=>a.d-b.d)[0];if(!first)return [];
   const sp=Math.max(first.sp||0,first.bom?first.bom.sp:0),hot=sp>25||!!(first.bom&&first.bom.strong);
-  const when=(dkey(first.d)===dkey(now)?'':fmtD(first.d,{weekday:'short'})+' ')+(first.t?hm(first.t):({'late afternoon':'late arvo',afternoon:'arvo','middle of the day':'midday'}[(first.bom.part||'').toLowerCase()]||(first.bom.part||'').toLowerCase()||''));
+  const when=fmtD(first.d,{weekday:'short'})+' '+(first.t?hm(first.t):({'late afternoon':'late arvo',afternoon:'arvo','middle of the day':'midday'}[(first.bom.part||'').toLowerCase()]||(first.bom.part||'').toLowerCase()||''));
   const desc=[first.t&&`${first.dir} ${sp} km/h, gusts ${first.gu} km/h${first.drop>=2?`, ${first.drop}° cooler`:''}`,first.bom&&'BOM: '+first.bom.text].filter(Boolean).join('. ');
   return [[hot,'south',`${name} change ${when}`,desc,'Forecast',null,hot,`${name} ${when}`.trim()]];
 }
