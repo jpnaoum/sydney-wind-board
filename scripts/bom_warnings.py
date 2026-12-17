@@ -234,6 +234,18 @@ CHANGE = re.compile(r"(?i)\b(?:(?:south(?:erly|westerly| to south(?:east|west)er
                     r"|(?:turning|shifting|tending|becoming)\s+south(?:erly|westerly| to south(?:east|west)erly))\b")
 
 
+def is_change(sentence):
+    """A named change ("southerly change", "cool change") always counts. "Turning / shifting southerly" only
+    counts when the wind was from the north or west before it (not southeasterly going southerly)."""
+    m = CHANGE.search(sentence)
+    if not m:
+        return False
+    if m.group(0).lower().endswith("change"):
+        return True
+    before = re.findall(r"(?i)\b(north|west|east|south)\w*erly\b", sentence[:m.start()])
+    return bool(before) and before[0].lower() in ("north", "west")
+
+
 def forecast_changes(errs):
     out = {}
     try:
@@ -263,7 +275,7 @@ def forecast_changes(errs):
         hits = []
         for d in days:
             body = re.sub(r"\s+", " ", " ".join(d["lines"]))
-            sent = next((x.strip() for x in re.split(r"(?<=\.)\s+", body) if CHANGE.search(x)), None)
+            sent = next((x.strip() for x in re.split(r"(?<=\.)\s+", body) if is_change(x)), None)
             if sent:
                 hits.append({"day": d["day"], "text": sent[:300]})
         out[city] = {"issued": issued, "days": hits, "n": len(days)}
