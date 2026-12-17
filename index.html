@@ -211,8 +211,8 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
         <option value="gfs_seamless">GFS (NOAA)</option>
         <option value="best_match">Best match</option>
       </select>
-      <button id="kn" aria-pressed="true">knots</button>
-      <button id="kmh" aria-pressed="false">km/h</button>
+      <button id="kmh" aria-pressed="true">km/h</button>
+      <button id="kn" aria-pressed="false">knots</button>
     </div>
   </div>
   <form id="cityBox" hidden>
@@ -436,7 +436,7 @@ const RAMP=[[0,'#bfe3fb'],[5,'#8fd3ff'],[10,'#6fdcb0'],[15,'#c3e65a'],[20,'#f6d7
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let st={loc:store.get('loc2',0),model:store.get('model','ecmwf_ifs025'),unit:store.get('unit','kn'),rz:store.get('rz',9)};
+let st={loc:store.get('loc2',0),model:store.get('model','ecmwf_ifs025'),unit:store.get('unit2','kmh'),rz:store.get('rz',9)};
 let data=null,days=[],sample=false,view='today';
 // Forecast times are the place's own local time. When viewing a place in another time zone (e.g. Perth),
 // 'now' is shifted to that place's clock so the current hour and today's cards line up.
@@ -1167,7 +1167,7 @@ $('cityBox').onsubmit=async e=>{e.preventDefault();const q=$('cityQ').value.trim
       store.set('city',c);if(LOCS.length>FIXED)LOCS.pop();LOCS.push({...c,g:1});st.loc=LOCS.length-1;store.set('loc2',st.loc);fillLoc();$('cityBox').hidden=true;load()});
   }catch(err){$('cityMsg').textContent='Can\'t search right now (offline?).'}};
 $('model').onchange=e=>{st.model=e.target.value;store.set('model',st.model);load()};
-const setU=u=>{st.unit=u;store.set('unit',u);$('kn').setAttribute('aria-pressed',u==='kn');$('kmh').setAttribute('aria-pressed',u==='kmh');render()};
+const setU=u=>{st.unit=u;store.set('unit2',u);$('kn').setAttribute('aria-pressed',u==='kn');$('kmh').setAttribute('aria-pressed',u==='kmh');render()};
 $('kn').onclick=()=>setU('kn');$('kmh').onclick=()=>setU('kmh');setU(st.unit);
 route();load();
 }
