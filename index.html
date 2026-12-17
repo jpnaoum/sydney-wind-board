@@ -194,6 +194,29 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 a{color:inherit}
 ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
 [hidden]{display:none!important}
+/* Tighter Today so it fits one phone screen down to the end of Hour by hour */
+.wcd .wrow{align-items:center}.wcd .wrow h2{margin:0 4px 0 2px;font-size:12px}
+.bc{display:grid;grid-template-columns:auto auto auto;align-items:center;justify-content:space-between}.bc .bf{grid-column:1/-1}
+@media (max-width:640px){
+  header h1{display:none}
+  .sub{margin-top:0}
+  nav.tabs{margin-top:6px}nav.tabs a{padding:5px 12px;min-height:30px}
+  main.band{padding-top:8px}
+  .alerts{margin-bottom:6px;gap:6px}
+  .bcard{padding:6px 8px 8px}
+  .wc{flex-direction:row;gap:5px;padding:3px 8px;font-size:12px;min-height:30px}.wc svg{width:18px;height:18px}
+  .bgs{gap:6px}.bg{gap:1px}.bg>small{font-size:11px}
+  .bc{padding:6px 5px 6px 7px;min-height:40px;gap:1px 2px}.bc b{font-size:22px}
+  .bc .bw svg{width:24px;height:24px}.bc .bw.pc svg{width:30px;height:30px;margin:-4px -2px}.bc .bu,.bc .bu svg{width:20px;height:20px}
+  .hero{margin-bottom:6px}
+  .hero strong{font-size:56px;letter-spacing:-1.5px}.hero .wxbig svg{width:48px;height:48px}
+  .hero .ht>span{font-size:14px;margin-top:2px}.hero small{margin-top:0}
+  .hero .cmp,.hero .cmp svg{width:96px;height:96px}.hero .cmp .badge svg{width:28px;height:28px}.hero .cmp .hmoon svg{width:24px;height:24px}
+  .now{margin-bottom:8px}.now div,.now.c5 div{padding:3px 7px 4px}.now small{font-size:11px;line-height:1.3}.now strong,.now.c5 strong{font-size:15px;line-height:1.3}
+  #v-today .panel{padding:10px 10px 8px;margin-bottom:14px}#v-today .panel:has(>.grid){padding:8px 6px 6px 8px}
+  #v-today .panel h2{font-size:17px;margin-bottom:4px}
+  .grid .day{padding:0 2px}
+}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -619,7 +642,7 @@ function bring(){
   const e1=new Date(now),e2=new Date(now);e1.setHours(17,0,0,0);e2.setHours(23,0,0,0);if(e2<=now){e1.setDate(e1.getDate()+1);e2.setDate(e2.getDate()+1)}
   const ve=at(e2);if(ve){const ue=rainPeak(e1<now?new Date(now.getTime()-H+1):e1,e2);
     out.push(card('ngt','Evening','11pm '+(e2.getDate()===now.getDate()?'tonight':day0(e2)),Math.round(ve.te),nowWx(nearI(e2)),ue?ue.pk:0,ve.fd!=null?fr(ve.te+ve.fd):null))}
-  return out.length?`<div class="bcard"><h2>Bring</h2><div class="bgs">${out.join('')}</div></div>`:'';
+  return out.length?`<div class="bcard bring"><h2 class="vh">Bring</h2><div class="bgs">${out.join('')}</div></div>`:'';
 }
 function alerts(){
   const ni=nowIdx(),now=data.t[ni],end=new Date(now);end.setHours(23,0,0,0);
@@ -658,8 +681,7 @@ function heroRange(now){
 }
 function renderHero(i){
   const p=planes(i),h=heroTemp(i);
-  $('hero').innerHTML=`<div class="ht"><div class="tnow"><strong>${esc(String(h.t))}°</strong>${heroRange(h.n)}${(k=>`<span class="wxbig" role="img" aria-label="${WXN[k]}" title="${WXN[k]}">${WX[k]}</span>`)(nowWx(i))}</div><span>${esc(h.sub)}</span>${h.src?`<small>${esc(h.src)}</small>`:''}
-  ${nearSyd?`<p class="plt pl${p||0}">${PLANE} ${['No landings over Simmons St','Landings over Simmons St possible','Landing over Simmons St now'][p]}</p>`:''}</div>
+  $('hero').innerHTML=`<div class="ht"><div class="tnow"><strong>${esc(String(h.t))}°</strong>${heroRange(h.n)}${(k=>`<span class="wxbig" role="img" aria-label="${WXN[k]}" title="${WXN[k]}">${WX[k]}</span>`)(nowWx(i))}</div><span>${esc(h.sub)}</span>${h.src?`<small>${esc(h.src)}</small>`:''}</div>
   <div class="cmp">${compassSvg(data.di[i],col(data.sp[i]),Math.round(cv(data.sp[i])))}${nearSyd?`<span class="badge pl${p}" role="img" aria-label="${['No planes landing over Simmons St','Planes may land over Simmons St (light winds)','Planes landing over Simmons St'][p]}">${PLANE.replace('fill="currentColor"','')}</span>`:''}${(mp=>`<span class="hmoon" title="${esc(moonName(mp))}">${moonSvg(mp,13)}</span>`)(moonP(new Date()))}</div>`;
 }
 // Pressure trend over the last 3 hours: BOM readings when we have them, else the forecast model.
@@ -818,11 +840,11 @@ function hourCharts(tb,idx){
   const tds=[...tb.rows[1].cells].slice(1),sv=tb.querySelector('.hC');if(!tds.length||!sv)return;
   const L=sv.parentNode.getBoundingClientRect().left,W=sv.parentNode.clientWidth,xs=tds.map(c=>{const r=c.getBoundingClientRect();return r.left-L+r.width/2});
   const pts=a=>a.map(p=>p.join(',')).join(' '),lab=(x,y,t,c,fs=12,fw=700)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="${fw}" fill="${c}" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${t}</text>`;
-  const n=idx.length,TC='#e8590c',RC='#2f7fd6',H=250,top=24,bot=H-18;
+  const n=idx.length,TC='#e8590c',RC='#2f7fd6',H=180,top=20,bot=H-14;
   const te=idx.map(i=>data.te[i]),pr=idx.map(i=>data.pr[i]??0),sp=idx.map(i=>cv(data.sp[i])),gu=idx.map(i=>cv(data.gu[i])),di=idx.map(i=>data.di[i]);
   // each line gets its own scale on the same plot: temperature sits high, wind lower, rain fills from the bottom
-  const tl=Math.min(...te),th=Math.max(...te),yT=v=>top+(1-(v-tl)/(th-tl||1))*80;
-  const wh=Math.max(...sp,1),yW=v=>bot-40-v/wh*(bot-top-110);
+  const tl=Math.min(...te),th=Math.max(...te),yT=v=>top+(1-(v-tl)/(th-tl||1))*66;
+  const wh=Math.max(...sp,1),yW=v=>bot-38-v/wh*(bot-top-96);
   const yR=v=>bot-v/100*(bot-top);
   const rp=pr.map((v,k)=>[xs[k],yR(v)]),tp=te.map((v,k)=>[xs[k],yT(v)]),wp=sp.map((v,k)=>[xs[k],yW(v)]),gp=gu.map((v,k)=>[xs[k],yW(v)]);
   let o=`<line x1="0" x2="${W}" y1="${bot}" y2="${bot}" stroke="var(--line)"/><line x1="0" x2="${W}" y1="${yR(50)}" y2="${yR(50)}" stroke="var(--line)" stroke-dasharray="3 4"/>`;
@@ -1079,7 +1101,7 @@ function renderWarns(){
   const icon=ty=>ty==='hail'?wIcon('hail',chips.get(ty).red):ty==='ban'?wIcon('ban',chips.get(ty).red):wIcon(ty,chips.get(ty).red);
   const det=wOpen?chips.get(wOpen).items.map(([red,,t,,src,href])=>{const tag=href?'a':'span';
     return `<${tag} class="wd${red?' r':''}"${href?` href="${esc(href)}" target="_blank" rel="noopener"`:''}>${esc(t)}${src?` <small>${esc(src.split(' · ')[0])}${href?' ›':''}</small>`:''}</${tag}>`}).join(''):'';
-  el.innerHTML=keys.length?`<div class="bcard"><h2>Warnings</h2><div class="wrow">${keys.map(ty=>`<button type="button" class="wc ${chips.get(ty).red?'r':'a'}${chips.get(ty).fl?' fl':''}${wOpen===ty?' on':''}" data-t="${ty}" aria-expanded="${wOpen===ty}">${icon(ty)}<span>${esc(chips.get(ty).lab||WTYPE[ty])}</span></button>`).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}</div>`:'';
+  el.innerHTML=keys.length?`<div class="bcard wcd"><div class="wrow"><h2>Warnings</h2>${keys.map(ty=>`<button type="button" class="wc ${chips.get(ty).red?'r':'a'}${chips.get(ty).fl?' fl':''}${wOpen===ty?' on':''}" data-t="${ty}" aria-expanded="${wOpen===ty}">${icon(ty)}<span>${esc(chips.get(ty).lab||WTYPE[ty])}</span></button>`).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}</div>`:'';
   el.querySelectorAll('.wc').forEach(b=>b.onclick=()=>{if(b.dataset.t==='south')return;wOpen=wOpen===b.dataset.t?null:b.dataset.t;render()});
   const w={length:keys.length};
   // red dot number on the home-screen app icon = how many warnings are showing. iPhone only allows
