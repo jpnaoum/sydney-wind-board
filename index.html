@@ -987,35 +987,40 @@ function warnList(){
   return out.sort((a,b)=>b[0]-a[0]);
 }
 // Southerly change (Sydney's "southerly buster"; further south it's a south-westerly "cool change"): the wind
-// swings from the north / west round to the south, usually with a sudden gusty burst and a big drop in temperature.
+// swings from the north / west round to the south, usually with a sudden gusty burst and a drop in temperature.
 // Two checks, today and the next 2 days: BOM's own forecast words for the city ("gusty southerly change"), and the
 // hourly forecast here (N/W wind turning S/SW for 2+ hours, gusts 40 km/h+ or a 4°+ drop within 3 hours).
-// Red when gusts reach 60 km/h+, the temperature drops 8°+, or BOM calls it strong / damaging.
+// One symbol for the soonest change, with its time on it (user ask, 17 Dec: no card underneath). Red and flashing
+// when the wind after the change is over 25 km/h (hourly forecast, or the top speed in BOM's words); orange otherwise.
 function southChange(reg,bom){
-  const out=[];if(!data||curLat>-25||curLat<-45||curLon<112||curLon>155)return out; // southern half of Australia only
-  WTYPE.south=curLat<-36.5||curLon<141?'Cool change':'Southerly';
+  if(!data||curLat>-25||curLat<-45||curLon<112||curLon>155)return []; // southern half of Australia only
+  const name=curLat<-36.5||curLon<141?'Cool change':'Southerly';WTYPE.south=name;
   const now=cityNow(),day=n=>{const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return d},end=day(3);
-  const dayName=d=>dkey(d)===dkey(now)?'today':dkey(d)===dkey(day(1))?'tomorrow':fmtD(d,{weekday:'long'});
   const kmh=k=>Math.round(k*1.852),sth=d=>d>=135&&d<=250,nth=d=>d>=290||d<=100;
-  const ni=nowIdx(),seen=new Set(),redDay=new Set();
+  const hits=new Map(); // day -> {t, sp km/h, gu km/h, drop, bom}
+  const ni=nowIdx();
   for(let i=Math.max(ni,3);i+2<data.t.length&&data.t[i]<end;i++){
     if(!sth(data.di[i])||!sth(data.di[i+1])||sth(data.di[i-1]))continue;
-    if(![i-1,i-2,i-3].some(k=>nth(data.di[k]))||seen.has(dkey(data.t[i])))continue;
+    if(![i-1,i-2,i-3].some(k=>nth(data.di[k]))||hits.has(dkey(data.t[i])))continue;
     const aft=[i,i+1,i+2,i+3].filter(k=>k<data.t.length),gu=Math.max(...aft.map(k=>data.gu[k]||0)),sp=Math.max(...aft.map(k=>data.sp[k]||0));
-    const before=data.te[i-1],drop=Math.round(before-Math.min(...aft.map(k=>data.te[k])));
+    const drop=Math.round(data.te[i-1]-Math.min(...aft.map(k=>data.te[k])));
     if((sp<12||gu<22)&&drop<4)continue;  // too light to notice: under ~22 km/h or gusts under 40 km/h, and no real cool-down
-    const red=kmh(gu)>=60||drop>=8,d=data.t[i];seen.add(dkey(d));if(red)redDay.add(dkey(d));
-    out.push([red,'south',`${WTYPE.south==='Southerly'?'Southerly change':'Cool change'} ${dayName(d)} ~${hm(d)}: ${dname(data.di[i+1])} gusts ${Math.round(cv(gu))}\u00a0${U()}${drop>=2?`, ${Math.round(before)}° → ${Math.round(before-drop)}°`:''}`,
-      `Wind swings to ${dname(data.di[i+1])}${drop>=4?', pack a jumper':''}.`,'Forecast',null]);
+    hits.set(dkey(data.t[i]),{d:data.t[i],t:data.t[i],sp:kmh(sp),gu:kmh(gu),drop,dir:dname(data.di[i+1])});
   }
-  // BOM's forecast text for Sydney / Melbourne
+  // BOM's forecast text for Sydney / Melbourne: top wind speed after the change, and the part of the day
   if(bom&&bom.days)for(const x of bom.days){
     const m=x.day.match(/(\d{1,2})\s+([A-Z][a-z]+)/);if(!m)continue;
     const d=[0,1,2].map(day).find(d=>d.getDate()===+m[1]);if(!d)continue;
-    const red=/damaging|strong|vigorous|squall/i.test(x.text)||redDay.has(dkey(d));
-    out.push([red,'south',`BOM ${dayName(d)}: ${x.text}`,x.text,'BOM forecast'+(bom.issued?' · '+bom.issued.replace(/^Issued at /i,'issued ').replace(/\s*(EDT|EST|AEDT|AEST)?\s*on\s+.*$/,''):''),reg==='melbourne'?'https://www.bom.gov.au/vic/forecasts/melbourne.shtml':'https://www.bom.gov.au/nsw/forecasts/sydney.shtml']);
+    const c=x.text.search(/change|turning|shifting|tending|becoming/i),after=x.text.slice(Math.max(0,c));
+    const nums=[...after.matchAll(/(\d+)(?:\s*to\s*(\d+))?\s*km\/h/g)].map(n=>+(n[2]||n[1]));
+    const part=(after.match(/\b(dawn|morning|middle of the day|midday|late afternoon|afternoon|evening|night)\b/i)||[])[1];
+    const h=hits.get(dkey(d))||{d};h.bom={text:x.text,sp:nums.length?Math.max(...nums):0,part,strong:/damaging|strong|vigorous|squall/i.test(x.text)};hits.set(dkey(d),h);
   }
-  return out;
+  const first=[...hits.values()].sort((a,b)=>a.d-b.d)[0];if(!first)return [];
+  const sp=Math.max(first.sp||0,first.bom?first.bom.sp:0),hot=sp>25||!!(first.bom&&first.bom.strong);
+  const when=(dkey(first.d)===dkey(now)?'':fmtD(first.d,{weekday:'short'})+' ')+(first.t?hm(first.t):({'late afternoon':'late arvo',afternoon:'arvo','middle of the day':'midday'}[(first.bom.part||'').toLowerCase()]||(first.bom.part||'').toLowerCase()||''));
+  const desc=[first.t&&`${first.dir} ${sp} km/h, gusts ${first.gu} km/h${first.drop>=2?`, ${first.drop}° cooler`:''}`,first.bom&&'BOM: '+first.bom.text].filter(Boolean).join('. ');
+  return [[hot,'south',`${name} change ${when}`,desc,'Forecast',null,hot,`${name} ${when}`.trim()]];
 }
 // one row of symbols with a word, one per kind of warning (red = serious); tap one to see what it is
 const WTYPE={heat:'Heat',storm:'Storm',hail:'Hail',rain:'Rain',flood:'Flood',fire:'Fire',ban:'Fire ban',wave:'Tsunami',quake:'Quake',wind:'Wind',south:'Southerly'};
@@ -1026,7 +1031,7 @@ function renderWarns(){
   for(const a of [...$('alerts').querySelectorAll(':scope>.al.rain,:scope>.al.warn')]){
     all.push([false,a.classList.contains('rain')?'rain':'wind',a.querySelector('b').textContent,a.querySelector('span')?.textContent||'','',null]);a.remove()}
   const chips=new Map(); // type -> {red, items}
-  const add=(ty,w)=>{const c=chips.get(ty)||{red:false,items:[]};c.red||=w[0];c.fl||=!!w[6]||ty==='wave';c.items.push(w);chips.set(ty,c)};
+  const add=(ty,w)=>{const c=chips.get(ty)||{red:false,items:[]};c.red||=w[0];c.fl||=!!w[6]||ty==='wave';if(w[7])c.lab=w[7];c.items.push(w);chips.set(ty,c)};
   for(const w of all){
     let ty=w[1];
     if(ty==='fire'&&/fire ban|fire danger/i.test(w[2]))ty='ban';
@@ -1039,8 +1044,8 @@ function renderWarns(){
   const icon=ty=>ty==='hail'?wIcon('hail',chips.get(ty).red):ty==='ban'?wIcon('ban',chips.get(ty).red):wIcon(ty,chips.get(ty).red);
   const det=wOpen?chips.get(wOpen).items.map(([red,,t,,src,href])=>{const tag=href?'a':'span';
     return `<${tag} class="wd${red?' r':''}"${href?` href="${esc(href)}" target="_blank" rel="noopener"`:''}>${esc(t)}${src?` <small>${esc(src.split(' · ')[0])}${href?' ›':''}</small>`:''}</${tag}>`}).join(''):'';
-  el.innerHTML=keys.length?`<div class="bcard"><h2>Warnings</h2><div class="wrow">${keys.map(ty=>`<button type="button" class="wc ${chips.get(ty).red?'r':'a'}${chips.get(ty).fl?' fl':''}${wOpen===ty?' on':''}" data-t="${ty}" aria-expanded="${wOpen===ty}">${icon(ty)}<span>${WTYPE[ty]}</span></button>`).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}</div>`:'';
-  el.querySelectorAll('.wc').forEach(b=>b.onclick=()=>{wOpen=wOpen===b.dataset.t?null:b.dataset.t;render()});
+  el.innerHTML=keys.length?`<div class="bcard"><h2>Warnings</h2><div class="wrow">${keys.map(ty=>`<button type="button" class="wc ${chips.get(ty).red?'r':'a'}${chips.get(ty).fl?' fl':''}${wOpen===ty?' on':''}" data-t="${ty}" aria-expanded="${wOpen===ty}">${icon(ty)}<span>${esc(chips.get(ty).lab||WTYPE[ty])}</span></button>`).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}</div>`:'';
+  el.querySelectorAll('.wc').forEach(b=>b.onclick=()=>{if(b.dataset.t==='south')return;wOpen=wOpen===b.dataset.t?null:b.dataset.t;render()});
   const w={length:keys.length};
   // red dot number on the home-screen app icon = how many warnings are showing. iPhone only allows
   // it once notifications are allowed, so offer a one-tap button until they are.
