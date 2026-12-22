@@ -83,6 +83,7 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
   .grid td.dr small{font-size:10px}
   .grid td.w{font-size:13px}
   #tToday td.tp{font-size:15px}
+  #tToday tr.sea>*{padding:0;line-height:20px;white-space:nowrap}#tToday tr.sea>th{font-size:10.5px;letter-spacing:-.3px}
 }
 .grid .sm{display:none}@media (max-width:640px){.grid .sm{display:inline}}
 .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -280,9 +281,9 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
       <p class="note">Live wind map from <a href="https://www.windy.com/">Windy.com</a>, centred on your location. Drag or pinch to move around; the slider at the bottom plays the forecast.</p>
     </div>
     <div class="panel">
-      <h2 id="todayh">Wind and tide today</h2>
-      <div class="fig short"><svg id="sToday" role="img" aria-label="Today's tide height with hourly wind arrows"></svg></div>
-      <p class="note">Arrows show where the wind blows to, one per hour. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 10 km/h (5 kn), when small wavelets are on the water. Blue shading is the tide (right scale, metres above or below mean sea level). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides. A double-size moon marks the day the Moon is closest to Earth, which also lifts the tides; with a sun beside it too, expect king tides.</p>
+      <h2 id="todayh">Wind and sea today</h2>
+      <div class="fig short"><svg id="sToday" role="img" aria-label="Today's tide and swell height with hourly wind arrows"></svg></div>
+      <p class="note">Arrows show where the wind blows to, one per hour. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 10 km/h (5 kn), when small wavelets are on the water. Blue shading is the tide (metres above or below mean sea level). Green shading is the swell height in metres; the dot marks the biggest swell of the day, with its period in seconds (a longer period means more powerful waves). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides. A double-size moon marks the day the Moon is closest to Earth, which also lifts the tides; with a sun beside it too, expect king tides.</p>
     </div>
     <div class="srcwrap">
       <div class="panel">
@@ -291,7 +292,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
           <li>Current temperature: <a href="https://www.bom.gov.au/products/IDN60901/IDN60901.94768.shtml">BOM station observations</a></li>
           <li>Synoptic chart: <a href="https://www.bom.gov.au/australia/charts/synoptic_col.shtml">BOM colour MSLP analysis</a></li>
           <li>Wind, temperature, rain: <a href="https://open-meteo.com/">Open-Meteo</a> (ECMWF / NOAA GFS)</li>
-          <li>Waves: <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a></li>
+          <li>Waves, swell and tide: <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a></li>
           <li>Overseas: Open-Meteo picks the best local national model, such as NOAA in the US or DWD in Europe</li>
         </ul>
         <p class="note" id="calNote"></p>
@@ -312,10 +313,10 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <p class="note" style="margin:6px 2px 4px">Faded days are further out, where forecasts are less reliable: slightly faded from day 9, more faded from day 11.</p>
     <p class="note" id="tideNote" style="margin:6px 2px 20px" hidden>Tides: ▲ high, ▼ low, with height in metres above or below mean sea level. Modelled for the coast's edge, so times can be out by up to about half an hour. For exact times use <a href="https://www.bom.gov.au/australia/tides/">BOM tide tables (Fort Denison)</a>.</p>
     <div class="panel">
-      <h2>Wind and tide, next 7 days</h2>
-      <div class="hscroll"><div class="fig wide"><svg id="sWeek" role="img" aria-label="Tide height with wind arrows every 2 hours, next 7 days"></svg></div></div>
+      <h2>Wind and sea, next 7 days</h2>
+      <div class="hscroll"><div class="fig wide"><svg id="sWeek" role="img" aria-label="Tide and swell height with wind arrows every 2 hours, next 7 days"></svg></div></div>
       <p class="note" style="margin-top:4px">Swipe the chart sideways to see all 7 days.</p>
-      <p class="note">Arrows show where the wind blows to, every 2 hours. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 10 km/h (5 kn), when small wavelets are on the water. Blue shading is the tide (right scale, metres above or below mean sea level). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides. A double-size moon marks the day the Moon is closest to Earth, which also lifts the tides; with a sun beside it too, expect king tides.</p>
+      <p class="note">Arrows show where the wind blows to, every 2 hours. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 10 km/h (5 kn), when small wavelets are on the water. Blue shading is the tide (metres above or below mean sea level). Green shading is the swell height in metres; the dot marks the biggest swell of the day, with its period in seconds (a longer period means more powerful waves). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides. A double-size moon marks the day the Moon is closest to Earth, which also lifts the tides; with a sun beside it too, expect king tides.</p>
     </div>
     <div class="panel"><h2>Every 3 hours</h2><div class="grid"><table id="tWeek"></table></div></div>
     <div class="panel">
@@ -503,6 +504,7 @@ function sampleData(){
     o.pr.push(wet?60:5);o.rn.push(wet&&hr%3===0?0.8:0);o.wv.push(day<7?+(1+(ch?1.2:0)+.2*Math.sin(h/5)).toFixed(1):null);
   }
   o.sl=o.t.map(d=>{const h=d.getTime()/36e5;return h<0?null:+(0.55*Math.cos(2*Math.PI*(h-3)/12.42)+0.12*Math.cos(2*Math.PI*h/23.93)).toFixed(3)});o.sl=o.sl.map((v,i)=>i<192?v:null);
+  o.sw=o.wv.map((v,i)=>v==null?null:+(v*.75+.15*Math.sin(i/9)).toFixed(1));o.swp=o.sw.map((v,i)=>v==null?null:+(9+2*Math.sin(i/20)).toFixed(1));
   o.wc=o.t.map((d,i)=>o.pr[i]>=50?61:[0,1,2,3][(d.getDate()+Math.floor(d.getHours()/4))%4]);o.dy=o.t.map(d=>d.getHours()>=6&&d.getHours()<20?1:0);
   o.cur=null;return o;
 }
@@ -537,17 +539,17 @@ async function load(){
     const [f,ap,m]=await Promise.all([
       fetch(`https://api.open-meteo.com/v1/forecast?${q}&forecast_days=16&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,weather_code,is_day,pressure_msl,apparent_temperature&wind_speed_unit=kn&current=temperature_2m,apparent_temperature,relative_humidity_2m&models=${model}`).then(async r=>{if(!r.ok){let w='';try{w=(await r.json()).reason||''}catch(e){}throw new Error(`forecast service said ${r.status}${w?': '+w:''}`)}return r.json()}),
       nearSyd?fetch(`https://api.open-meteo.com/v1/forecast?latitude=-33.946&longitude=151.177&timezone=Australia%2FSydney&forecast_days=16&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&models=${model}`).then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null),
-      fetch(`https://marine-api.open-meteo.com/v1/marine?${q}&forecast_days=8&hourly=wave_height`).then(r=>r.ok?r.json():null).catch(()=>null)
+      fetch(`https://marine-api.open-meteo.com/v1/marine?${q}&forecast_days=8&hourly=wave_height,swell_wave_height,swell_wave_period`).then(r=>r.ok?r.json():null).catch(()=>null)
     ]);
     const tq=nearSyd?'latitude=-33.84&longitude=151.30&timezone=auto':q;
     const tj=await fetch(`https://marine-api.open-meteo.com/v1/marine?${tq}&forecast_days=8&hourly=sea_level_height_msl`).then(r=>r.ok?r.json():null).catch(()=>null);
     tzShift=((f.utc_offset_seconds||0)/60+new Date().getTimezoneOffset())*60e3;
-    const H=f.hourly,wm=new Map(),tm=new Map();
+    const H=f.hourly,wm=new Map(),tm=new Map(),sm=new Map();
     if(tj&&tj.hourly)tj.hourly.time.forEach((s,i)=>tm.set(s,tj.hourly.sea_level_height_msl[i]));
-    if(m&&m.hourly)m.hourly.time.forEach((s,i)=>wm.set(s,m.hourly.wave_height[i]));
+    if(m&&m.hourly)m.hourly.time.forEach((s,i)=>{wm.set(s,m.hourly.wave_height[i]);sm.set(s,[m.hourly.swell_wave_height?.[i]??null,m.hourly.swell_wave_period?.[i]??null])});
     const ok=H.time.map((_,i)=>H.temperature_2m[i]!=null&&H.wind_speed_10m[i]!=null);
     const pick=a=>a.filter((_,i)=>ok[i]);
-    data={t:pick(H.time).map(s=>new Date(s)),sp:pick(H.wind_speed_10m),gu:pick(H.wind_gusts_10m.map((g,i)=>g??H.wind_speed_10m[i])),di:pick(H.wind_direction_10m),te:pick(H.temperature_2m),pr:pick(H.precipitation_probability),rn:pick(H.precipitation),wc:pick(H.weather_code),dy:pick(H.is_day),pm:pick(H.pressure_msl||[]),wv:pick(H.time.map(s=>wm.get(s)??null)),sl:pick(H.time.map(s=>tm.get(s)??null)),fd:pick(H.time.map((_,i)=>H.apparent_temperature&&H.apparent_temperature[i]!=null?H.apparent_temperature[i]-H.temperature_2m[i]:null)),cur:null,fc:f.current||null};
+    data={t:pick(H.time).map(s=>new Date(s)),sp:pick(H.wind_speed_10m),gu:pick(H.wind_gusts_10m.map((g,i)=>g??H.wind_speed_10m[i])),di:pick(H.wind_direction_10m),te:pick(H.temperature_2m),pr:pick(H.precipitation_probability),rn:pick(H.precipitation),wc:pick(H.weather_code),dy:pick(H.is_day),pm:pick(H.pressure_msl||[]),wv:pick(H.time.map(s=>wm.get(s)??null)),sw:pick(H.time.map(s=>sm.get(s)?.[0]??null)),swp:pick(H.time.map(s=>sm.get(s)?.[1]??null)),sl:pick(H.time.map(s=>tm.get(s)??null)),fd:pick(H.time.map((_,i)=>H.apparent_temperature&&H.apparent_temperature[i]!=null?H.apparent_temperature[i]-H.temperature_2m[i]:null)),cur:null,fc:f.current||null};
     data.ap=new Map();if(ap&&ap.hourly)ap.hourly.time.forEach((t,i)=>data.ap.set(new Date(t).getTime(),[ap.hourly.wind_direction_10m[i],ap.hourly.wind_speed_10m[i]]));
     sample=false;
     $('status').textContent=gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:'No BOM station nearby; using forecast temperature. ')+'Forecast updated '+new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});
@@ -723,25 +725,37 @@ function renderNow(){
   $('now').innerHTML=cells.map(([a,b])=>`<div><small>${esc(b)}</small><strong>${esc(a)}</strong></div>`).join('');
 }
 
-// Today: tide curve (right axis, m) with one wind arrow per hour placed at its speed (left axis); red above 10 km/h (small wavelets)
+// Wind and sea: tide curve and swell height area (right axes, m) with one wind arrow per hour placed at its speed (left axis); red above 10 km/h (small wavelets)
 function drawTideWind(s,i0,i1,step=1){
   const W=s.clientWidth,H=s.clientHeight;if(!W||!data)return;
-  const pl=34,pr=36,pt=50,pb=24,n=i1-i0,iw=W-pl-pr,ih=H-pt-pb;if(n<2)return;
+  const SW=(data.sw||[]).slice(i0,i1),PE=(data.swp||[]).slice(i0,i1),sv=SW.filter(v=>v!=null),hasS=sv.length>2;
+  const pl=34,pr=hasS?58:36,pt=50,pb=24,n=i1-i0,iw=W-pl-pr,ih=H-pt-pb;if(n<2)return;
   const T=data.t.slice(i0,i1),SP=data.sp.slice(i0,i1),DI=data.di.slice(i0,i1),SL=(data.sl||[]).slice(i0,i1);
   const x=i=>pl+(i+.5)/n*iw,top=Math.max(30,Math.ceil(Math.max(...SP)/10)*10+5),y=v=>pt+ih-(v/top)*ih;
   const tv=SL.filter(v=>v!=null),hasT=tv.length>2,tmax=hasT?Math.max(1,Math.ceil(Math.max(...tv.map(Math.abs))*2)/2):1,ty=v=>pt+ih/2-(v/tmax)*(ih/2);
   let o='';
   for(let v=0;v<=top;v+=10)o+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${Math.round(cv(v))}</text>`;
   o+=`<text x="${pl-6}" y="${pt-14}" text-anchor="end" font-size="10" fill="var(--mut)">${U()}</text>`;
+  // swell: its own scale from the bottom of the chart, with headroom so it sits under the wind arrows
+  const SC='light-dark(#0b7a5c,#3fd0a4)',smax=hasS?Math.max(2,Math.ceil(Math.max(...sv)*1.3)):2,sy=v=>pt+ih-v/smax*ih,tb=[],marks=[];
+  if(hasS){
+    const runs=[];SW.forEach((v,i)=>{if(v==null)return;if(i&&SW[i-1]!=null&&runs.length)runs.at(-1).push(i);else runs.push([i])});
+    for(const q of runs){const l=q.map(i=>`${x(i).toFixed(1)},${sy(SW[i]).toFixed(1)}`).join('L');
+      o+=`<path d="M${l}L${x(q.at(-1)).toFixed(1)},${pt+ih}L${x(q[0]).toFixed(1)},${pt+ih}Z" fill="#17a67e" opacity=".3"/><path d="M${l}" fill="none" style="stroke:${SC}" stroke-width="${step>1?1.4:2}"/>`}
+    for(const v of [0,smax/2,smax])o+=`<text x="${W-2}" y="${sy(v)+4}" text-anchor="end" font-size="11" style="fill:${SC}">${v}</text>`;
+    o+=`<text x="${W-2}" y="${pt-14}" text-anchor="end" font-size="10" style="fill:${SC}">swell</text>`;
+    const big=new Map();SW.forEach((v,i)=>{if(v==null)return;const k=dkey(T[i]);if(!big.has(k)||v>SW[big.get(k)])big.set(k,i)});
+    marks.push(...big.values());
+  }
   if(hasT){
     let d='';SL.forEach((v,i)=>{if(v==null)return;d+=(d?'L':'M')+x(i).toFixed(1)+','+ty(v).toFixed(1)});
     const fi=SL.findIndex(v=>v!=null),li=SL.length-1-[...SL].reverse().findIndex(v=>v!=null);
     o+=`<path d="${d}L${x(li)},${pt+ih}L${x(fi)},${pt+ih}Z" fill="#3b8fd9" opacity=".16"/><path d="${d}" fill="none" stroke="#3b8fd9" stroke-width="${step>1?1.2:2}"/>`;
     for(const v of [-tmax,0,tmax])o+=`<text x="${W-pr+5}" y="${ty(v)+4}" font-size="11" fill="#3b8fd9">${v>0?'+':v<0?'−':''}${Math.abs(v)}</text>`;
-    o+=`<text x="${W-pr+5}" y="${pt-14}" font-size="10" fill="#3b8fd9">tide m</text>`;
+    o+=`<text x="${W-pr+5}" y="${pt-14}" font-size="10" fill="#3b8fd9">tide${hasS?'':' m'}</text>`;
     // label highs and lows
-    if(step===1||iw/n*24>150)for(const e of tides(data.t.map((_,k)=>k).filter(k=>k>=i0&&k<i1))){const fx=pl+((e.t-T[0])/36e5+.5)/n*iw;
-      o+=`<text x="${Math.min(W-pr-34,Math.max(pl+34,fx))}" y="${e.hi?ty(e.h)-6:ty(e.h)+14}" text-anchor="middle" font-size="10" font-weight="600" fill="#1d6fb8">${e.hi?'High':'Low'} ${tfmt(e.t)}</text>`}
+    if(step===1||iw/n*24>150)for(const e of tides(data.t.map((_,k)=>k).filter(k=>k>=i0&&k<i1))){const fx=pl+((e.t-T[0])/36e5+.5)/n*iw,lx=Math.min(W-pr-34,Math.max(pl+34,fx)),ly=e.hi?ty(e.h)-6:ty(e.h)+14;tb.push([lx-34,ly-10,lx+34,ly+3]);
+      o+=`<text x="${lx}" y="${ly}" text-anchor="middle" font-size="10" font-weight="600" style="fill:light-dark(#1d6fb8,#8cc4f5)">${e.hi?'High':'Low'} ${tfmt(e.t)}</text>`}
   }
   const ni=nowIdx()-i0;if(ni>=0&&ni<n)o+=`<line x1="${x(ni)}" x2="${x(ni)}" y1="${pt}" y2="${pt+ih}" stroke="#ff5c8a" stroke-width="1.5"/>`;
   const as=step>1?Math.min(16,Math.max(12,iw/n*step*1.3)):Math.min(24,Math.max(16,iw/n*1.4));
@@ -754,10 +768,20 @@ function drawTideWind(s,i0,i1,step=1){
     o+=`<g transform="translate(${x(i).toFixed(1)},${y(v).toFixed(1)}) rotate(${DI[i]+180})"><path d="M0,${-as/2} L${as*.3},${as/2} L0,${as*.28} L${-as*.3},${as/2}Z" fill="${c}"><title>${hm(T[i])}: ${dname(DI[i])} ${Math.round(cv(v))} ${U()}</title></path></g>`});
   if(step>1)T.forEach((d,i)=>{if(d.getHours()===0){const lx=x(i)-iw/n/2;o+=`<line x1="${lx}" x2="${lx}" y1="${pt}" y2="${pt+ih}" stroke="var(--line)"/>`;if(iw>900)for(let v=10;v<=top;v+=10)o+=`<text x="${lx+3}" y="${y(v)-2}" font-size="9" fill="var(--mut)">${Math.round(cv(v))}</text>`}if(d.getHours()===12)o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">${d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric'})}</text>`;if(iw>900&&d.getHours()%6===0&&d.getHours())o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="10" fill="var(--mut)">${d.getHours()===12?'':d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</text>`});
   if(step===1)T.forEach((d,i)=>{const h=d.getHours();if(h%3===0)o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</text>`});
+  // biggest swell of each day: a dot on the swell line plus "1.8 m · 11 s", in the clearest spot near the dot
+  for(const i of marks){const lab=`${SW[i].toFixed(1)} m${PE[i]!=null?` · ${Math.round(PE[i])} s`:''}`,hw=lab.length*3.1+2,mx=x(i),my=sy(SW[i]);
+    let best=null;for(const dy of [-9,17,-23,31,-37,45])for(const dx of [0,-hw-8,hw+8]){
+      const cx=Math.min(W-pr-hw,Math.max(pl+hw,mx+dx)),cy=my+dy;if(cy<pt+8||cy>pt+ih-3)continue;
+      const hit=(a,b,c,d)=>cx-hw<c&&cx+hw>a&&cy-10<d&&cy+3>b;let cost=Math.abs(dy)/20+Math.abs(cx-mx)/60;
+      for(const b of tb)if(hit(...b))cost+=20;
+      SP.forEach((v,k)=>{if(step>1&&T[k].getHours()%step)return;if(hit(x(k)-as/2,y(v)-as/2,x(k)+as/2,y(v)+as/2))cost+=5});
+      if(!best||cost<best[0])best=[cost,cx,cy]}
+    if(!best)continue;tb.push([best[1]-hw,best[2]-10,best[1]+hw,best[2]+3]);
+    o+=`<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4" style="fill:${SC}" stroke="var(--panel)" stroke-width="1.5"/><text x="${best[1].toFixed(1)}" y="${best[2].toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" style="fill:${SC}" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${lab}<title>Biggest swell ${T[i].toLocaleDateString('en-AU',{weekday:'long'})}, about ${hm(T[i])}</title></text>`}
   o+=moonStrip(T,n,pl,iw,pt,ih,step);
   s.innerHTML=o;
 }
-// moon strip along the top of the wind and tide chart: the moon each day, and a marked line where a main phase falls
+// moon strip along the top of the wind and sea chart: the moon each day, and a marked line where a main phase falls
 function moonStrip(T,n,pl,iw,pt,ih,step){
   const t0=+T[0]-18e5,t1=+T[n-1]+18e5,tx=t=>pl+((t-t0)/(t1-t0))*iw,my=18,lit=p=>Math.round((1-Math.cos(2*Math.PI*p))/2*100);
   const ic=(p,cx,r,tip)=>moonSvg(p,r).replace('<svg ',`<svg x="${(cx-r-1).toFixed(1)}" y="${my-r-1}" `).replace('</svg>',`<title>${esc(tip)}</title></svg>`);
@@ -821,7 +845,7 @@ function drawLong(){
 function grid(tb,idx,hourly){
   let day='',span=0;const cells=[];
   idx.forEach(i=>{const d=fmtD(data.t[i],{weekday:'long',day:'numeric',month:'short'});if(d!==day){if(span)cells.push([day,span]);day=d;span=0}span++});if(span)cells.push([day,span]);
-  const row=(lab,f)=>`<tr><th class="rh" scope="row">${lab}</th>${idx.map(f).join('')}</tr>`;
+  const row=(lab,f,c)=>`<tr${c?` class="${c}"`:''}><th class="rh" scope="row">${lab}</th>${idx.map(f).join('')}</tr>`;
   tb.innerHTML=`<tr><th class="rh"></th>${cells.map(([d,s])=>`<th colspan="${s}" class="day">${esc(s>2?d:'')}</th>`).join('')}</tr>`+
     row('Time',i=>`<td>${data.t[i].toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</td>`)+
     row('Sky',i=>{const k=skyOf(i);return k?`<td class="sky sky-${k[0]}" title="${k[1]}">${SKY[k[0]]}<span class="vh">${k[1]}</span></td>`:'<td>–</td>'})+
@@ -831,7 +855,8 @@ function grid(tb,idx,hourly){
     row(`Wind ${U()}`,i=>`<td class="w" style="background:${col(data.sp[i])}">${Math.round(cv(data.sp[i]))}</td>`)+
     row(`Gust ${U()}`,i=>`<td class="w" style="background:${col(data.gu[i])}">${Math.round(cv(data.gu[i]))}</td>`)+
     row('Rain %',i=>`<td>${data.pr[i]??'–'}</td>`))+
-    row('Waves m',i=>`<td>${data.wv[i]??'–'}</td>`)+
+    row('Waves m',i=>`<td>${data.wv[i]??'–'}</td>`,'sea')+
+    (hourly?row('Swell m',i=>`<td>${data.sw?.[i]!=null?data.sw[i].toFixed(1):'–'}</td>`,'sea'):'')+
     (nearSyd?row('Planes',i=>{const p=planes(i);return `<td class="pl${p}" title="${['No arrivals expected','Possible arrivals (light winds)','Arrivals likely'][p]}">${p?PLANE:''}</td>`}):'');
   if(hourly)hourCharts(tb,idx);
 }
@@ -842,7 +867,7 @@ function hourCharts(tb,idx){
   const tds=[...tb.rows[1].cells].slice(1),sv=tb.querySelector('.hC');if(!tds.length||!sv)return;
   const L=sv.parentNode.getBoundingClientRect().left,W=sv.parentNode.clientWidth,xs=tds.map(c=>{const r=c.getBoundingClientRect();return r.left-L+r.width/2});
   const pts=a=>a.map(p=>p.join(',')).join(' '),lab=(x,y,t,c,fs=12,fw=700)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="${fw}" fill="${c}" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${t}</text>`;
-  const n=idx.length,TC='#e8590c',RC='#2f7fd6',H=180,top=20,bot=H-14;
+  const n=idx.length,TC='#e8590c',RC='#2f7fd6',H=170,top=20,bot=H-14;
   const te=idx.map(i=>data.te[i]),pr=idx.map(i=>data.pr[i]??0),sp=idx.map(i=>cv(data.sp[i])),gu=idx.map(i=>cv(data.gu[i])),di=idx.map(i=>data.di[i]);
   // each line gets its own scale on the same plot: temperature sits high, wind lower, rain fills from the bottom
   const tl=Math.min(...te),th=Math.max(...te),yT=v=>top+(1-(v-tl)/(th-tl||1))*66;
