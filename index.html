@@ -309,9 +309,9 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
   <section id="v-weeks" hidden>
     <div class="panel">
       <h2>Temp, rain and wind, next <span id="nLong">16</span> days</h2>
-      <div class="legend" style="margin:0 0 6px"><span><i style="background:#e8590c;height:4px"></i> High temperature (°C)</span><span><i style="background:#2f7fd6;height:4px"></i> Chance of rain (%)</span><span><b style="color:var(--ink)">➤</b> Wind, g = gust (<span id="uLong">km/h</span>)</span></div>
+      <div class="legend" style="margin:0 0 6px"><span><i style="background:#e8590c;height:4px"></i> High temperature (°C)</span><span><i style="background:#2f7fd6;height:4px"></i> Chance of rain (%)</span><span><b style="color:var(--ink)">➤</b> Wind, g = gust (<span id="uLong">km/h</span>)</span><span id="kLong"></span></div>
       <div class="fig" style="min-height:404px"><svg id="sLong" role="img" aria-label="Daytime high temperature, chance of rain, wind and gusts, 16 days"></svg></div>
-      <details class="how"><summary>How to read this graph</summary><p class="note">Each grey stripe is one day: sky, then moon, then the top temperature. The blue numbers are the day's highest chance of rain. The arrows are the day's strongest wind: higher means stronger, and they point where the wind blows to. The number underneath is the speed, then g for the strongest gust. Arrows turn red when gusts are over 35 km/h. After about a week the forecast is a rough guide only.</p></details>
+      <details class="how"><summary>How to read this graph</summary><p class="note">Each grey stripe is one day: sky, then moon, then the top temperature. The blue numbers are the day's highest chance of rain. The arrows are the day's strongest wind: higher means stronger, and they point where the wind blows to. The number underneath is the speed, then g for the strongest gust. Arrows turn red when gusts are over 35 km/h. Near Sydney, a red plane marks days when landings over Newtown are likely, with about how many hours (3h = 3 hours) between 6am and 11pm; a dash means none expected. It is worked out from the wind forecast at the airport, so it is a guess. After about a week the forecast is a rough guide only.</p></details>
     </div>
     <div class="days" id="dLong"></div>
     <details class="how" style="margin:8px 2px 20px"><summary>About these days</summary><p class="note">Faded days are further out, where forecasts are less reliable: slightly faded from day 9, more faded from day 11.</p>
@@ -843,12 +843,14 @@ function drawWind(s,i0,i1,step){
 }
 
 // "Temperature and rain": one column per day, every day labelled, all on screen at once (user, 23 Dec).
-// Top to bottom: sky, moon, high temperature line, rain area with its % underneath, wind arrows with speed and gust, day and date. Columns alternate two pale greys.
+// Top to bottom: sky, moon, high temperature line, rain area with its % underneath, wind arrows with speed and gust, planes landing over Newtown, day and date. Columns alternate two pale greys.
 function drawLong(){
-  const s=$('sLong'),W=s.clientWidth,H=s.clientHeight;if(!W||!days.length)return;
+  const s=$('sLong'),pe=nearSyd?38:0;s.parentElement.style.minHeight=404+pe+'px'; // pe = room for the planes row, near Sydney only
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!days.length)return;
+  $('kLong').innerHTML=nearSyd?`<span class="pl2" style="vertical-align:-3px">${PLANE}</span> Landings over Newtown (hours)`:'';
   const n=days.length;$('nLong').textContent=n;$('uLong').textContent=U();
   const cw=W/n,TC='light-dark(#c9480a,#ff8a4c)',RC='light-dark(#1d6fb8,#8cc4f5)',ic=Math.min(26,cw),mr=Math.min(9,cw*.36),fs=cw<18?11:cw<30?12.5:14;
-  const sky=16,moon=43,t0=88,t1=158,r0=182,r1=H-142,w0=H-108,w1=H-78; // t0-t1 temperature band, r0-r1 rain band, w0-w1 wind band
+  const sky=16,moon=43,t0=88,t1=158,r0=182,r1=H-142-pe,w0=H-108-pe,w1=H-78-pe; // t0-t1 temperature band, r0-r1 rain band, w0-w1 wind band
   const his=days.map(d=>d.hi),lo=Math.min(...his),span=Math.max(8,Math.max(...his)-lo);
   const x=i=>(i+.5)*cw,y=v=>t1-(v-lo)/span*(t1-t0),yr=v=>r1-v/100*(r1-r0);
   const txt=(px,py,v,c,o='')=>`<text x="${px.toFixed(1)}" y="${py.toFixed(1)}" text-anchor="middle" font-size="${fs}" style="fill:${c}" ${o}>${v}</text>`;
@@ -869,6 +871,8 @@ function drawLong(){
     const wy=wp[i][1],halo=`stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="${shade(i)}"`,sp=Math.round(cv(d.ws)),gu=Math.round(cv(d.wg));
     o+=`<g transform="translate(${cx.toFixed(1)},${wy.toFixed(1)}) rotate(${d.dir+180}) scale(${cw<18?.8:.95})"><title>${dname(d.dir)} ${sp} ${U()}, gusts ${gu}</title><path d="M0,-9 L6,7 L0,3.5 L-6,7Z" fill="${d.wg*1.852>35?'#e5243b':col(d.ws)}" stroke="var(--ink)" stroke-width="1.1" stroke-linejoin="round"/></g>`;
     o+=txt(cx,wy+21,sp,'var(--ink)','font-weight="700" '+halo)+`<text x="${cx.toFixed(1)}" y="${(wy+32).toFixed(1)}" text-anchor="middle" font-size="${cw<18?8.5:cw<30?10:12}" font-weight="600" style="fill:var(--mut)" ${halo}>g${gu}</text>`;
+    if(pe){const ph=d.ix.filter(i=>planes(i)===2).length,ps=cw<18?14:17;
+      o+=ph?`<g class="pl2"><title>Landings over Newtown likely, about ${ph} hours</title>${PLANE.replace('<svg width="16" height="16"',`<svg x="${(cx-ps/2).toFixed(1)}" y="${H-77}" width="${ps}" height="${ps}"`)}<text x="${cx.toFixed(1)}" y="${H-48}" text-anchor="middle" font-size="${cw<18?9.5:cw<30?11:13}" font-weight="700" fill="currentColor">${ph}h</text></g>`:`<g><title>No landings over Newtown expected</title>${txt(cx,H-59,'–','var(--mut)')}</g>`}
     const wd=fmtD(d.d,{weekday:'short'});
     o+=txt(cx,H-23,esc(cw<30?wd.slice(0,2):wd),'var(--ink)','font-weight="700"')+txt(cx,H-7,d.d.getDate(),'var(--mut)')});
   bg+=`<line x1="0" x2="${W}" y1="${r1}" y2="${r1}" stroke="var(--mut)" opacity=".5"/><polygon points="${x(0).toFixed(1)},${r1} ${pts(rp)} ${x(n-1).toFixed(1)},${r1}" style="fill:${RC}" opacity=".18"/><polyline points="${pts(rp)}" fill="none" style="stroke:${RC}" stroke-width="2" stroke-linejoin="round"/><polyline points="${pts(tp)}" fill="none" style="stroke:${TC}" stroke-width="3" stroke-linejoin="round"/><polyline points="${pts(wp)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/>`;
