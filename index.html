@@ -124,7 +124,7 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .row button[aria-pressed="true"]{background:var(--acc,#8fd3ff);color:#0a2540}
 .row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .row button{background:var(--panel);color:var(--ink);border-color:var(--line)}
-.note{font-size:13px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut)}.note:empty{display:none}
 .alerts{display:grid;gap:8px;margin-bottom:16px}
 .al{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px;background:var(--panel);border:1px solid var(--line)}
 .al.warn{background:light-dark(#fff4e5,#3a2a12);border-color:#f59e3b}
@@ -271,7 +271,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
       <div class="row"><button id="rPlay">Pause</button><button data-z="10">64 km</button><button data-z="9" aria-pressed="true">128 km</button><button data-z="8">256 km</button><span class="note" id="rtime"></span></div>
       <img id="rLegend" alt="Rain rate colour scale" hidden>
       <p class="note" id="rmsg">Loading radar…</p>
-      <p class="note" id="rsrc">Radar: <a href="https://www.rainviewer.com/">RainViewer</a>. Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. <a href="https://www.bom.gov.au/products/IDR713.loop.shtml">Full BOM radar</a>.</p>
+      <details class="how"><summary>About this radar</summary><p class="note" id="rsrc">Radar: <a href="https://www.rainviewer.com/">RainViewer</a>. Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. <a href="https://www.bom.gov.au/products/IDR713.loop.shtml">Full BOM radar</a>.</p></details>
     </div>
     <div class="panel chart" id="synPanel">
         <h2>Synoptic chart (BOM pressure analysis)</h2>
@@ -282,7 +282,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="panel chart" id="windyPanel">
       <h2>Wind map (Windy)</h2>
       <div class="windy"><iframe id="windy" title="Windy live wind map" loading="lazy" allowfullscreen></iframe></div>
-      <p class="note">Live wind map from <a href="https://www.windy.com/">Windy.com</a>, centred on your location. Drag or pinch to move around; the slider at the bottom plays the forecast.</p>
+      <details class="how"><summary>About this map</summary><p class="note">Live wind map from <a href="https://www.windy.com/">Windy.com</a>, centred on your location. Drag or pinch to move around; the slider at the bottom plays the forecast.</p></details>
     </div>
     <div class="panel">
       <h2 id="todayh">Wind and Sea</h2>
@@ -292,15 +292,15 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="srcwrap">
       <div class="panel">
         <h2>Sources</h2>
-        <ul class="src">
+        <details class="how"><summary>Where the data comes from</summary><ul class="src">
           <li>Current temperature: <a href="https://www.bom.gov.au/products/IDN60901/IDN60901.94768.shtml">BOM station observations</a></li>
           <li>Synoptic chart: <a href="https://www.bom.gov.au/australia/charts/synoptic_col.shtml">BOM colour MSLP analysis</a></li>
           <li>Wind, temperature, rain: <a href="https://open-meteo.com/">Open-Meteo</a> (ECMWF / NOAA GFS)</li>
           <li>Waves, swell and tide: <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a></li>
           <li>Overseas: Open-Meteo picks the best local national model, such as NOAA in the US or DWD in Europe</li>
         </ul>
-        <p class="note" id="calNote"></p>
-        <p class="note">Data © Commonwealth of Australia, Bureau of Meteorology; Open-Meteo under CC BY 4.0. Personal, non-commercial use. Check official BOM warnings before going out.</p>
+        <p class="note">Data © Commonwealth of Australia, Bureau of Meteorology; Open-Meteo under CC BY 4.0. Personal, non-commercial use. Check official BOM warnings before going out.</p></details>
+        <div class="note" id="calNote" style="margin-top:14px"></div>
       </div>
     </div>
   </section>
@@ -311,11 +311,11 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
       <h2>Temperature and rain, next <span id="nLong">16</span> days</h2>
       <div class="legend" style="margin:0 0 6px"><span><i style="background:#e8590c;height:4px"></i> High temperature (°C)</span><span><i style="background:#2f7fd6;height:4px"></i> Chance of rain (%)</span></div>
       <div class="fig"><svg id="sLong" role="img" aria-label="Daytime high temperature and chance of rain, 16 days"></svg></div>
-      <p class="note">Each grey stripe is one day: sky, then moon, then the top temperature. The blue numbers are the day's highest chance of rain. After about a week the forecast is a rough guide only.</p>
+      <details class="how"><summary>How to read this graph</summary><p class="note">Each grey stripe is one day: sky, then moon, then the top temperature. The blue numbers are the day's highest chance of rain. After about a week the forecast is a rough guide only.</p></details>
     </div>
     <div class="days" id="dLong"></div>
-    <p class="note" style="margin:6px 2px 4px">Faded days are further out, where forecasts are less reliable: slightly faded from day 9, more faded from day 11.</p>
-    <p class="note" id="tideNote" style="margin:6px 2px 20px" hidden>Tides: ▲ high, ▼ low, with height in metres above or below mean sea level. Modelled for the coast's edge, so times can be out by up to about half an hour. For exact times use <a href="https://www.bom.gov.au/australia/tides/">BOM tide tables (Fort Denison)</a>.</p>
+    <details class="how" style="margin:8px 2px 20px"><summary>About these days</summary><p class="note">Faded days are further out, where forecasts are less reliable: slightly faded from day 9, more faded from day 11.</p>
+    <p class="note" id="tideNote" hidden>Tides: ▲ high, ▼ low, with height in metres above or below mean sea level. Modelled for the coast's edge, so times can be out by up to about half an hour. For exact times use <a href="https://www.bom.gov.au/australia/tides/">BOM tide tables (Fort Denison)</a>.</p></details>
     <div class="panel">
       <h2>Wind and Sea, next 16 days</h2>
       <div class="sea" id="sWeek"><div class="seaL"></div><div class="seaS" tabindex="0"></div><div class="seaF"></div></div>
@@ -325,15 +325,15 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="panel">
       <h2>Moon phases</h2>
       <div class="moons" id="moons"></div>
-      <p class="note">Calculated from the average lunar cycle, so times can be off by up to about half a day. Shown as seen from your hemisphere.</p>
+      <details class="how"><summary>About these times</summary><p class="note">Calculated from the average lunar cycle, so times can be off by up to about half a day. Shown as seen from your hemisphere.</p></details>
     </div>
     <div class="panel" id="outPanel">
       <h2>BOM long-range outlooks</h2>
-      <p>For weeks to months ahead, the Bureau publishes chance-of-above-median outlooks for rain and temperature.</p>
       <ul class="src">
         <li><a href="https://www.bom.gov.au/climate/outlooks/">Climate outlooks: weeks, months and seasons</a></li>
         <li><a href="https://www.bom.gov.au/climate/enso/">Climate driver update (El Niño, La Niña, Indian Ocean)</a></li>
       </ul>
+      <details class="how"><summary>About these outlooks</summary><p class="note">For weeks to months ahead, the Bureau publishes chance-of-above-median outlooks for rain and temperature.</p></details>
     </div>
   </section>
 </div></main>
@@ -736,7 +736,7 @@ function renderNow(){
 // "Wind and Sea": one sideways-sliding graph, hour by hour (user sketch, 23 Dec). Top to bottom: sky symbols,
 // moon, wind arrows (speed, g = gust), tide, swell; then hours, day names and the wave and swell numbers.
 // Night is grey, day is white; an orange line with a sun symbol marks each sunrise and sunset.
-const SEA={cw:28,lw:48,sky:14,moon:43,w0:74,w1:114,tide:188,ta:26,base:274,hr:287,day:302,wave:321,swell:340,h:347};
+const SEA={cw:28,lw:48,sky:14,moon:43,w0:74,w1:114,tide:210,ta:46,base:318,hr:331,day:346,wave:365,swell:384,h:391};
 const SWC='light-dark(#0b7a78,#4fd6cf)',SUNC='light-dark(#d9730d,#ffa94d)';
 // sunrise and sunset for the day that holds t (a time on the viewed place's clock); null inside the polar circles
 function sunTimes(t){
@@ -792,7 +792,7 @@ function drawSea(box,i0,i1){
   const sv=SW.filter(v=>v!=null),smax=Math.max(2,...sv)*1.02,sy=v=>G.base-v/smax*46,tag=[];
   for(const q of runs(SW)){const c=curve(q.map(i=>[x(i),sy(SW[i])]));mid+=`<path d="${c}L${x(q.at(-1))},${G.base}L${x(q[0])},${G.base}Z" fill="#17a6a2" opacity=".38"/><path d="${c}" fill="none" style="stroke:${SWC}" stroke-width="2"/>`}
   // tide
-  const tm=Math.max(.5,...SL.filter(v=>v!=null).map(Math.abs)),ty=v=>G.tide-v/tm*G.ta;
+  const tv=SL.filter(v=>v!=null),thi=Math.max(...tv),tlo=Math.min(...tv),ty=v=>G.tide-((v-tlo)/(thi-tlo||1)*2-1)*G.ta;
   for(const q of runs(SL)){const c=curve(q.map(i=>[x(i),ty(SL[i])])),b=G.tide+G.ta+2;mid+=`<path d="${c}L${x(q.at(-1))},${b}L${x(q[0])},${b}Z" fill="#3b8fd9" opacity=".15"/><path d="${c}" fill="none" stroke="#3b8fd9" stroke-width="2"/>`}
   for(const e of tides(T.map((_,k)=>i0+k))){const lab=`${e.hi?'High':'Low'} ${tfmt(e.t)}`,hw=lab.length*2.9+2,cx=Math.max(hw,Math.min(W-hw,xt(e.t))),cy=e.hi?ty(e.h)-5:ty(e.h)+13;
     tag.push([cx-hw,cy-10,cx+hw,cy+3]);o+=txt(cx,cy,lab,{s:11,w:600,c:'light-dark(#1d6fb8,#8cc4f5)',halo:1})}
@@ -986,8 +986,9 @@ async function loadCal(){
 }
 function calUI(){
   const el=$('calNote'),u=store.get('calUrl',''),n=calJ&&calJ.events?calJ.events.length:0;
-  el.innerHTML=u?`Calendar fire check is on${calJ&&calJ.err?' (could not reach your calendar just now)':` (${n} place${n===1?'':'s'} in your calendar today and tomorrow)`}: the Fire symbol flashes when somewhere you'll be today is close to a fire and the wind is strong. <button type="button" class="calb" id="calBtn">Turn off</button>`
-    :`<button type="button" class="calb" id="calBtn">Connect calendar for fire check</button> Flashes the Fire symbol when a place in today's calendar is close to a fire and the wind is strong.`;
+  const open=!!el.querySelector('details[open]'); // redrawn often, so keep the note open if the user opened it
+  el.innerHTML=(u?`<button type="button" class="calb" id="calBtn">Turn off calendar fire check</button>${calJ&&calJ.err?' Could not reach your calendar just now.':''}`:'<button type="button" class="calb" id="calBtn">Connect calendar for fire check</button>')+
+    `<details class="how"${open?' open':''}><summary>About the fire check</summary><p class="note">${u&&!(calJ&&calJ.err)?`On, with ${n} place${n===1?'':'s'} in your calendar today and tomorrow. `:''}The Fire symbol flashes when a place in today's calendar is close to a fire and the wind is strong.</p></details>`;
   $('calBtn').onclick=async()=>{
     if(u){store.set('calUrl','');calJ=null;render();return}
     const v=(prompt('Paste the link of your calendar script (starts with https://script.google.com/)')||'').trim();
