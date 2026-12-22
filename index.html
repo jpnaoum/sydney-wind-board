@@ -61,7 +61,9 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .now strong{font-size:clamp(16px,3vw,24px);font-weight:600;white-space:nowrap}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:20px}
 .fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.fig.short{min-height:284px}
+.sea{display:grid;grid-template-columns:48px minmax(0,1fr);column-gap:4px}.sea svg{display:block}.seaS{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.seaF{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-height:26px;margin-top:4px;font-size:13px;font-weight:600}.seaF span{display:inline-flex;align-items:center;gap:4px}
+.how{margin-top:8px}.how summary{display:inline-block;cursor:pointer;list-style:none;font-size:14px;font-weight:600;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}.how summary::-webkit-details-marker{display:none}.how summary::after{content:" +"}.how[open] summary::after{content:" −"}
 .hscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding-bottom:4px}.fig.wide{width:1500px;min-height:324px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mut);margin-top:8px;align-items:center}
 .legend i{display:inline-block;width:26px;height:12px;border-radius:3px;vertical-align:-1px}
@@ -70,7 +72,7 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .grid th,.grid td{min-width:44px;text-align:center;padding:4px 2px;white-space:nowrap;border-radius:5px}
 .grid th.rh{position:sticky;left:0;background:var(--panel);text-align:left;padding-right:10px;color:var(--mut);font-weight:400;min-width:90px;z-index:1}
 .grid .day{font-weight:700;text-align:left}
-.grid tr.hc td{padding:0}.grid tr.hc svg{display:block;overflow:visible}.grid .gl{color:var(--mut)}
+.grid tr.hc td{padding:0}.grid tr.hc th.rh{white-space:nowrap}.grid tr.hc svg{display:block;overflow:visible}.grid .gl{color:var(--mut)}
 .w{color:#0a2540;font-weight:700}
 #tToday td.tp{font-weight:900;font-size:17px}
 @media (max-width:640px){
@@ -83,7 +85,6 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
   .grid td.dr small{font-size:10px}
   .grid td.w{font-size:13px}
   #tToday td.tp{font-size:15px}
-  #tToday tr.sea>*{padding:0;line-height:20px;white-space:nowrap}#tToday tr.sea>th{font-size:10.5px;letter-spacing:-.3px}
 }
 .grid .sm{display:none}@media (max-width:640px){.grid .sm{display:inline}}
 .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -281,9 +282,9 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
       <p class="note">Live wind map from <a href="https://www.windy.com/">Windy.com</a>, centred on your location. Drag or pinch to move around; the slider at the bottom plays the forecast.</p>
     </div>
     <div class="panel">
-      <h2 id="todayh">Wind and sea today</h2>
-      <div class="fig short"><svg id="sToday" role="img" aria-label="Today's tide and swell height with hourly wind arrows"></svg></div>
-      <p class="note">Arrows show where the wind blows to, one per hour. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 10 km/h (5 kn), when small wavelets are on the water. Blue shading is the tide (metres above or below mean sea level). Green shading is the swell height in metres; the dot marks the biggest swell of the day, with its period in seconds (a longer period means more powerful waves). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides. A double-size moon marks the day the Moon is closest to Earth, which also lifts the tides; with a sun beside it too, expect king tides.</p>
+      <h2 id="todayh">Wind and Sea</h2>
+      <div class="sea" id="sToday"><div class="seaL"></div><div class="seaS" tabindex="0"></div><div class="seaF"></div></div>
+      <details class="how"><summary>How to read this graph</summary><p class="note">The height of the wind arrows shows the speed and they point where the wind blows to. The number underneath is the speed, then g for gusts. Arrows turn red when gusts are over 35 km/h. Blue is the tide, with high and low times. Teal is the swell height; the dot marks the biggest swell of the day with its height and period (more seconds means more powerful waves). Grey is night, the orange lines are sunrise and sunset, the dashed lines are midnight and the pink line is now. A small sun beside the moon means the Sun and Moon pull together, so expect bigger tides. A bigger moon marks the day it is closest to Earth.</p></details>
     </div>
     <div class="srcwrap">
       <div class="panel">
@@ -313,10 +314,9 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <p class="note" style="margin:6px 2px 4px">Faded days are further out, where forecasts are less reliable: slightly faded from day 9, more faded from day 11.</p>
     <p class="note" id="tideNote" style="margin:6px 2px 20px" hidden>Tides: ▲ high, ▼ low, with height in metres above or below mean sea level. Modelled for the coast's edge, so times can be out by up to about half an hour. For exact times use <a href="https://www.bom.gov.au/australia/tides/">BOM tide tables (Fort Denison)</a>.</p>
     <div class="panel">
-      <h2>Wind and sea, next 7 days</h2>
-      <div class="hscroll"><div class="fig wide"><svg id="sWeek" role="img" aria-label="Tide and swell height with wind arrows every 2 hours, next 7 days"></svg></div></div>
-      <p class="note" style="margin-top:4px">Swipe the chart sideways to see all 7 days.</p>
-      <p class="note">Arrows show where the wind blows to, every 2 hours. The higher the arrow, the stronger the wind (left scale). Arrows turn red above 10 km/h (5 kn), when small wavelets are on the water. Blue shading is the tide (metres above or below mean sea level). Green shading is the swell height in metres; the dot marks the biggest swell of the day, with its period in seconds (a longer period means more powerful waves). Along the top is the moon; a small sun beside it means the Sun and Moon are pulling in line (around new and full moon), so expect bigger tides. A double-size moon marks the day the Moon is closest to Earth, which also lifts the tides; with a sun beside it too, expect king tides.</p>
+      <h2>Wind and Sea, next 16 days</h2>
+      <div class="sea" id="sWeek"><div class="seaL"></div><div class="seaS" tabindex="0"></div><div class="seaF"></div></div>
+      <details class="how"><summary>How to read this graph</summary><p class="note">The height of the wind arrows shows the speed and they point where the wind blows to. The number underneath is the speed, then g for gusts. Arrows turn red when gusts are over 35 km/h. Blue is the tide, with high and low times. Teal is the swell height; the dot marks the biggest swell of the day with its height and period (more seconds means more powerful waves). Grey is night, the orange lines are sunrise and sunset, the dashed lines are midnight and the pink line is now. A small sun beside the moon means the Sun and Moon pull together, so expect bigger tides. A bigger moon marks the day it is closest to Earth.</p></details>
     </div>
     <div class="panel"><h2>Every 3 hours</h2><div class="grid"><table id="tWeek"></table></div></div>
     <div class="panel">
@@ -539,10 +539,10 @@ async function load(){
     const [f,ap,m]=await Promise.all([
       fetch(`https://api.open-meteo.com/v1/forecast?${q}&forecast_days=16&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,weather_code,is_day,pressure_msl,apparent_temperature&wind_speed_unit=kn&current=temperature_2m,apparent_temperature,relative_humidity_2m&models=${model}`).then(async r=>{if(!r.ok){let w='';try{w=(await r.json()).reason||''}catch(e){}throw new Error(`forecast service said ${r.status}${w?': '+w:''}`)}return r.json()}),
       nearSyd?fetch(`https://api.open-meteo.com/v1/forecast?latitude=-33.946&longitude=151.177&timezone=Australia%2FSydney&forecast_days=16&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&models=${model}`).then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null),
-      fetch(`https://marine-api.open-meteo.com/v1/marine?${q}&forecast_days=8&hourly=wave_height,swell_wave_height,swell_wave_period`).then(r=>r.ok?r.json():null).catch(()=>null)
+      marine(q,'wave_height,swell_wave_height,swell_wave_period')
     ]);
     const tq=nearSyd?'latitude=-33.84&longitude=151.30&timezone=auto':q;
-    const tj=await fetch(`https://marine-api.open-meteo.com/v1/marine?${tq}&forecast_days=8&hourly=sea_level_height_msl`).then(r=>r.ok?r.json():null).catch(()=>null);
+    const tj=await marine(tq,'sea_level_height_msl');
     tzShift=((f.utc_offset_seconds||0)/60+new Date().getTimezoneOffset())*60e3;
     const H=f.hourly,wm=new Map(),tm=new Map(),sm=new Map();
     if(tj&&tj.hourly)tj.hourly.time.forEach((s,i)=>tm.set(s,tj.hourly.sea_level_height_msl[i]));
@@ -559,6 +559,9 @@ async function load(){
   }
   data.st=L.st;makeDays();render();showLocalTime();if(L.st)loadObs(L.st);warnAt=Date.now();loadWarns();
 }
+
+// sea forecast: ask for 16 days, or 8 if the service refuses that many
+async function marine(q,v){for(const d of [16,8]){const j=await fetch(`https://marine-api.open-meteo.com/v1/marine?${q}&forecast_days=${d}&hourly=${v}`).then(r=>r.ok?r.json():null).catch(()=>null);if(j)return j}return null}
 
 async function loadObs(id){
   // BOM's files can't be read straight from a phone browser (no cross-site access),
@@ -725,81 +728,95 @@ function renderNow(){
   $('now').innerHTML=cells.map(([a,b])=>`<div><small>${esc(b)}</small><strong>${esc(a)}</strong></div>`).join('');
 }
 
-// Wind and sea: tide curve and swell height area (right axes, m) with one wind arrow per hour placed at its speed (left axis); red above 10 km/h (small wavelets)
-function drawTideWind(s,i0,i1,step=1){
-  const W=s.clientWidth,H=s.clientHeight;if(!W||!data)return;
-  const SW=(data.sw||[]).slice(i0,i1),PE=(data.swp||[]).slice(i0,i1),sv=SW.filter(v=>v!=null),hasS=sv.length>2;
-  const pl=34,pr=hasS?58:36,pt=50,pb=24,n=i1-i0,iw=W-pl-pr,ih=H-pt-pb;if(n<2)return;
-  const T=data.t.slice(i0,i1),SP=data.sp.slice(i0,i1),DI=data.di.slice(i0,i1),SL=(data.sl||[]).slice(i0,i1);
-  const x=i=>pl+(i+.5)/n*iw,top=Math.max(30,Math.ceil(Math.max(...SP)/10)*10+5),y=v=>pt+ih-(v/top)*ih;
-  const tv=SL.filter(v=>v!=null),hasT=tv.length>2,tmax=hasT?Math.max(1,Math.ceil(Math.max(...tv.map(Math.abs))*2)/2):1,ty=v=>pt+ih/2-(v/tmax)*(ih/2);
-  let o='';
-  for(let v=0;v<=top;v+=10)o+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${Math.round(cv(v))}</text>`;
-  o+=`<text x="${pl-6}" y="${pt-14}" text-anchor="end" font-size="10" fill="var(--mut)">${U()}</text>`;
-  // swell: its own scale from the bottom of the chart, with headroom so it sits under the wind arrows
-  const SC='light-dark(#0b7a5c,#3fd0a4)',smax=hasS?Math.max(2,Math.ceil(Math.max(...sv)*1.3)):2,sy=v=>pt+ih-v/smax*ih,tb=[],marks=[];
-  if(hasS){
-    const runs=[];SW.forEach((v,i)=>{if(v==null)return;if(i&&SW[i-1]!=null&&runs.length)runs.at(-1).push(i);else runs.push([i])});
-    for(const q of runs){const l=q.map(i=>`${x(i).toFixed(1)},${sy(SW[i]).toFixed(1)}`).join('L');
-      o+=`<path d="M${l}L${x(q.at(-1)).toFixed(1)},${pt+ih}L${x(q[0]).toFixed(1)},${pt+ih}Z" fill="#17a67e" opacity=".3"/><path d="M${l}" fill="none" style="stroke:${SC}" stroke-width="${step>1?1.4:2}"/>`}
-    for(const v of [0,smax/2,smax])o+=`<text x="${W-2}" y="${sy(v)+4}" text-anchor="end" font-size="11" style="fill:${SC}">${v}</text>`;
-    o+=`<text x="${W-2}" y="${pt-14}" text-anchor="end" font-size="10" style="fill:${SC}">swell</text>`;
-    const big=new Map();SW.forEach((v,i)=>{if(v==null)return;const k=dkey(T[i]);if(!big.has(k)||v>SW[big.get(k)])big.set(k,i)});
-    marks.push(...big.values());
-  }
-  if(hasT){
-    let d='';SL.forEach((v,i)=>{if(v==null)return;d+=(d?'L':'M')+x(i).toFixed(1)+','+ty(v).toFixed(1)});
-    const fi=SL.findIndex(v=>v!=null),li=SL.length-1-[...SL].reverse().findIndex(v=>v!=null);
-    o+=`<path d="${d}L${x(li)},${pt+ih}L${x(fi)},${pt+ih}Z" fill="#3b8fd9" opacity=".16"/><path d="${d}" fill="none" stroke="#3b8fd9" stroke-width="${step>1?1.2:2}"/>`;
-    for(const v of [-tmax,0,tmax])o+=`<text x="${W-pr+5}" y="${ty(v)+4}" font-size="11" fill="#3b8fd9">${v>0?'+':v<0?'−':''}${Math.abs(v)}</text>`;
-    o+=`<text x="${W-pr+5}" y="${pt-14}" font-size="10" fill="#3b8fd9">tide${hasS?'':' m'}</text>`;
-    // label highs and lows
-    if(step===1||iw/n*24>150)for(const e of tides(data.t.map((_,k)=>k).filter(k=>k>=i0&&k<i1))){const fx=pl+((e.t-T[0])/36e5+.5)/n*iw,lx=Math.min(W-pr-34,Math.max(pl+34,fx)),ly=e.hi?ty(e.h)-6:ty(e.h)+14;tb.push([lx-34,ly-10,lx+34,ly+3]);
-      o+=`<text x="${lx}" y="${ly}" text-anchor="middle" font-size="10" font-weight="600" style="fill:light-dark(#1d6fb8,#8cc4f5)">${e.hi?'High':'Low'} ${tfmt(e.t)}</text>`}
-  }
-  const ni=nowIdx()-i0;if(ni>=0&&ni<n)o+=`<line x1="${x(ni)}" x2="${x(ni)}" y1="${pt}" y2="${pt+ih}" stroke="#ff5c8a" stroke-width="1.5"/>`;
-  const as=step>1?Math.min(16,Math.max(12,iw/n*step*1.3)):Math.min(24,Math.max(16,iw/n*1.4));
-  {const P=SP.map((v,i)=>[x(i),y(v)]).filter((_,i)=>step===1||T[i].getHours()%step===0);
-    if(P.length>1){let d=`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
-      for(let k=0;k<P.length-1;k++){const p0=P[k-1]||P[k],p1=P[k],p2=P[k+1],p3=P[k+2]||p2;
-        d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`}
-      o+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-opacity=".55" stroke-linejoin="round"/>`}}
-  SP.forEach((v,i)=>{if(step>1&&T[i].getHours()%step)return;const c=v>RED_KN?"#e5243b":"var(--ink)";
-    o+=`<g transform="translate(${x(i).toFixed(1)},${y(v).toFixed(1)}) rotate(${DI[i]+180})"><path d="M0,${-as/2} L${as*.3},${as/2} L0,${as*.28} L${-as*.3},${as/2}Z" fill="${c}"><title>${hm(T[i])}: ${dname(DI[i])} ${Math.round(cv(v))} ${U()}</title></path></g>`});
-  if(step>1)T.forEach((d,i)=>{if(d.getHours()===0){const lx=x(i)-iw/n/2;o+=`<line x1="${lx}" x2="${lx}" y1="${pt}" y2="${pt+ih}" stroke="var(--line)"/>`;if(iw>900)for(let v=10;v<=top;v+=10)o+=`<text x="${lx+3}" y="${y(v)-2}" font-size="9" fill="var(--mut)">${Math.round(cv(v))}</text>`}if(d.getHours()===12)o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">${d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric'})}</text>`;if(iw>900&&d.getHours()%6===0&&d.getHours())o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="10" fill="var(--mut)">${d.getHours()===12?'':d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</text>`});
-  if(step===1)T.forEach((d,i)=>{const h=d.getHours();if(h%3===0)o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${d.toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</text>`});
-  // biggest swell of each day: a dot on the swell line plus "1.8 m · 11 s", in the clearest spot near the dot
-  for(const i of marks){const lab=`${SW[i].toFixed(1)} m${PE[i]!=null?` · ${Math.round(PE[i])} s`:''}`,hw=lab.length*3.1+2,mx=x(i),my=sy(SW[i]);
-    let best=null;for(const dy of [-9,17,-23,31,-37,45])for(const dx of [0,-hw-8,hw+8]){
-      const cx=Math.min(W-pr-hw,Math.max(pl+hw,mx+dx)),cy=my+dy;if(cy<pt+8||cy>pt+ih-3)continue;
-      const hit=(a,b,c,d)=>cx-hw<c&&cx+hw>a&&cy-10<d&&cy+3>b;let cost=Math.abs(dy)/20+Math.abs(cx-mx)/60;
-      for(const b of tb)if(hit(...b))cost+=20;
-      SP.forEach((v,k)=>{if(step>1&&T[k].getHours()%step)return;if(hit(x(k)-as/2,y(v)-as/2,x(k)+as/2,y(v)+as/2))cost+=5});
-      if(!best||cost<best[0])best=[cost,cx,cy]}
-    if(!best)continue;tb.push([best[1]-hw,best[2]-10,best[1]+hw,best[2]+3]);
-    o+=`<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4" style="fill:${SC}" stroke="var(--panel)" stroke-width="1.5"/><text x="${best[1].toFixed(1)}" y="${best[2].toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" style="fill:${SC}" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${lab}<title>Biggest swell ${T[i].toLocaleDateString('en-AU',{weekday:'long'})}, about ${hm(T[i])}</title></text>`}
-  o+=moonStrip(T,n,pl,iw,pt,ih,step);
-  s.innerHTML=o;
+// "Wind and Sea": one sideways-sliding graph, hour by hour (user sketch, 23 Dec). Top to bottom: sky symbols,
+// moon, wind arrows (speed, g = gust), tide, swell; then hours, day names and the wave and swell numbers.
+// Night is grey, day is white; an orange line with a sun symbol marks each sunrise and sunset.
+const SEA={cw:28,lw:48,sky:14,moon:43,w0:74,w1:114,tide:188,ta:26,base:274,hr:287,day:302,wave:321,swell:340,h:347};
+const SWC='light-dark(#0b7a78,#4fd6cf)',SUNC='light-dark(#d9730d,#ffa94d)';
+// sunrise and sunset for the day that holds t (a time on the viewed place's clock); null inside the polar circles
+function sunTimes(t){
+  const R=Math.PI/180,noon=new Date(t);noon.setHours(12,0,0,0);
+  const jd=(+noon-tzShift)/864e5+2440587.5,n=Math.round(jd-2451545+curLon/360),js=n+.0008-curLon/360;
+  const M=(357.5291+.98560028*js)%360,C=1.9148*Math.sin(M*R)+.02*Math.sin(2*M*R)+.0003*Math.sin(3*M*R),l=(M+C+282.9372)%360;
+  const tr=2451545+js+.0053*Math.sin(M*R)-.0069*Math.sin(2*l*R),sd=Math.sin(l*R)*Math.sin(23.4397*R),cd=Math.cos(Math.asin(sd));
+  const ch=(Math.sin(-.833*R)-Math.sin(curLat*R)*sd)/(Math.cos(curLat*R)*cd);if(Math.abs(ch)>1)return null;
+  const w=Math.acos(ch)/R/360,at=j=>new Date((j-2440587.5)*864e5+tzShift);
+  return {rise:at(tr-w),set:at(tr+w)};
 }
-// moon strip along the top of the wind and sea chart: the moon each day, and a marked line where a main phase falls
-function moonStrip(T,n,pl,iw,pt,ih,step){
-  const t0=+T[0]-18e5,t1=+T[n-1]+18e5,tx=t=>pl+((t-t0)/(t1-t0))*iw,my=18,lit=p=>Math.round((1-Math.cos(2*Math.PI*p))/2*100);
-  const ic=(p,cx,r,tip)=>moonSvg(p,r).replace('<svg ',`<svg x="${(cx-r-1).toFixed(1)}" y="${my-r-1}" `).replace('</svg>',`<title>${esc(tip)}</title></svg>`);
-  const ev=phasesBetween(t0,t1),cw=6.2;let o='',busy=[];
-  for(const e of ev){const sp=e.p===0||e.p===.5,pg=periOn(e.t),kg=!!pg,r=kg?16:8,ex=tx(+e.t),lab=`${PHN[e.p]} ${step>1?e.t.toLocaleDateString('en-AU',{weekday:'short'})+' ':''}${tfmt(e.t)}`,sw=sp?14:0,lw=lab.length*cw,right=ex+r+3+sw+lw<pl+iw;
-    o+=`<line x1="${ex.toFixed(1)}" x2="${ex.toFixed(1)}" y1="${my+r+1}" y2="${pt+ih}" stroke="#8a7a3a" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>`+ic(e.p,ex,r,kg?`${lab}. ${CLOSE(pg)}`:lab);
-    if(sp)o+=sunSvg(ex+r+10,my,4.5,PULL);
-    const lx=right?ex+r+3+sw:ex-r-3;
-    o+=`<text x="${lx.toFixed(1)}" y="${my+4}" text-anchor="${right?'start':'end'}" font-size="11" font-weight="600" fill="var(--ink)">${esc(lab)}</text>`;
-    busy.push(right?[ex-r-15,ex+r+5+sw+lw]:[ex-r-5-lw,ex+r+5+sw])}
-  const free=(a,b)=>!busy.some(([c,d])=>a<d&&b>c);
-  if(step>1){T.forEach((d,i)=>{if(d.getHours()!==12)return;const cx=tx(+d),mp=moonP(d),sp=springAt(d),pg=periOn(d),kg=!!pg,r=kg?16:8,dl=`${d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric'})}: ${moonName(mp)}, ${lit(mp)}% lit`;
-    if(sp&&free(cx-r-2,cx+r+15))o+=ic(mp,cx,r,kg?`${dl}. ${CLOSE(pg)}`:dl)+sunSvg(cx+r+8,my,4,`${dl}. ${PULL}`);else if(free(cx-r-2,cx+r+2))o+=ic(mp,cx,r,kg?`${dl}. ${CLOSE(pg)}`:dl)})}
-  else{const now=new Date(),mp=moonP(now),sp=springAt(now),pg=periOn(now),kg=!!pg,r=kg?16:8,lab=`${moonName(mp)}, ${lit(mp)}% lit${kg?' · closest to Earth':''}`,sx=sp?14:0,cx=pl+r;
-    const head=ic(mp,cx,r,kg?`${lab}. ${CLOSE(pg)}`:lab)+(sp?sunSvg(cx+r+8,my,4.5,PULL):'');
-    if(free(pl-2,cx+r+6+sx+lab.length*cw))o+=head+`<text x="${cx+r+4+sx}" y="${my+4}" font-size="11" fill="var(--mut)">${esc(lab)}</text>`;
-    else if(free(pl-2,cx+r+4+sx))o+=head}
-  return o;
+// small half sun on the horizon with an arrow: up = sunrise, down = sunset
+const sunIcon=(cx,cy,up)=>`<g transform="translate(${cx.toFixed(1)},${cy})" style="stroke:${SUNC};fill:none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M-4.2,4a4.2,4.2 0 0 1 8.4,0Z" style="fill:${SUNC}" stroke="none"/><path d="M-8,4H8M-6.6,-.6l1,.8M6.6,-.6l-1,.8M0,-8V-2.6M-2.4,${up?-5.8:-4.8}L0,${up?-8.2:-2.4}L2.4,${up?-5.8:-4.8}"/></g>`;
+// smooth line through points
+function curve(P){let d=`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+  for(let k=0;k<P.length-1;k++){const a=P[k-1]||P[k],b=P[k],c=P[k+1],e=P[k+2]||c;
+    d+=`C${(b[0]+(c[0]-a[0])/6).toFixed(1)},${(b[1]+(c[1]-a[1])/6).toFixed(1)} ${(c[0]-(e[0]-b[0])/6).toFixed(1)},${(c[1]-(e[1]-b[1])/6).toFixed(1)} ${c[0].toFixed(1)},${c[1].toFixed(1)}`}
+  return d}
+function drawSea(box,i0,i1){
+  if(!data||i1-i0<2)return;
+  const G=SEA,n=i1-i0,W=n*G.cw,T=data.t.slice(i0,i1),cut=k=>(data[k]||[]).slice(i0,i1),SP=cut('sp'),GU=cut('gu'),DI=cut('di'),SL=cut('sl'),SW=cut('sw'),PE=cut('swp'),WV=cut('wv');
+  const x=i=>(i+.5)*G.cw,xt=t=>((t-T[0])/36e5+.5)*G.cw;
+  const txt=(px,py,s,o={})=>`<text x="${px.toFixed(1)}" y="${py.toFixed(1)}" text-anchor="${o.a||'middle'}" font-size="${o.s||11}" font-weight="${o.w||400}" style="fill:${o.c||'var(--mut)'}"${o.halo?' stroke="var(--panel)" stroke-width="3" stroke-linejoin="round" paint-order="stroke"':''}>${s}</text>`;
+  const runs=V=>{const r=[];V.forEach((v,i)=>{if(v==null)return;if(i&&V[i-1]!=null&&r.length)r.at(-1).push(i);else r.push([i])});return r.filter(q=>q.length>1)};
+  let bg='',mid='',o='';
+  // day blocks: night shading, sunrise and sunset, moon, midnight lines, day names
+  const D=new Map();T.forEach((d,i)=>{const k=dkey(d);if(!D.has(k))D.set(k,[]);D.get(k).push(i)});
+  let dark=0;const night=(a,b)=>{a=Math.max(0,a);b=Math.min(W,b);if(b>a)bg+=`<rect x="${a.toFixed(1)}" y="0" width="${(b-a).toFixed(1)}" height="${G.base}" style="fill:light-dark(#e6eaee,#0a1f38)"/>`};
+  for(const ix of D.values()){const s=sunTimes(T[ix[0]]);
+    if(s){const r=xt(s.rise),e=xt(s.set);night(dark,r);dark=e;
+      for(const [p,up,t] of [[r,1,s.rise],[e,0,s.set]])if(p>8&&p<W-8)mid+=`<line x1="${p.toFixed(1)}" x2="${p.toFixed(1)}" y1="${G.moon+9}" y2="${G.base}" style="stroke:${SUNC}" stroke-width="1.5"/><g><title>${up?'Sunrise':'Sunset'} ${tfmt(t)}</title>${sunIcon(p,G.moon,up)}</g>`}
+    else if(data.dy&&!data.dy[i0+ix[ix.length>>1]]){night(dark,x(ix.at(-1))+G.cw/2);dark=x(ix.at(-1))+G.cw/2}else dark=x(ix.at(-1))+G.cw/2;
+    if(ix[0]>0){const p=x(ix[0]);bg+=`<line x1="${p}" x2="${p}" y1="0" y2="${G.base}" stroke="var(--mut)" stroke-width="1" stroke-dasharray="7 4"/>`}
+    // moon at midday, or in the main phase's own hour label
+    const nn=ix.find(i=>T[i].getHours()===12);
+    if(nn!=null){const d=T[nn],d0=dayOf(d),e=phasesBetween(+d0,+d0+864e5-1)[0],mp=e?e.p:moonP(d),pg=periOn(d),sp=springAt(d),r=pg?12:8.5,cx=x(nn),
+      lab=e?`${PHN[e.p]} ${tfmt(e.t)}`:`${moonName(mp)}, ${Math.round((1-Math.cos(2*Math.PI*mp))/2*100)}% lit`,tw=lab.length*5.6,all=r*2+5+(sp?17:0)+tw;let lx=cx-all/2;
+      const tip=[lab,pg?CLOSE(pg):'',sp?PULL:''].filter(Boolean).join('. ');
+      o+=moonSvg(mp,r).replace('<svg ',`<svg x="${(lx-1).toFixed(1)}" y="${G.moon-r-1}" `).replace('</svg>',`<title>${esc(tip)}</title></svg>`);lx+=r*2+5;
+      if(sp){o+=sunSvg(lx+6,G.moon,3.8,PULL);lx+=17}
+      o+=txt(lx,G.moon+4,esc(lab),{a:'start',w:e?700:500,c:e?'var(--ink)':'var(--mut)'})}
+    const nm=T[ix[0]].toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
+    for(const h of [4,12,20]){const i=ix.find(i=>T[i].getHours()===h);if(i!=null)o+=txt(x(i),G.day,nm,{s:12,w:700,c:'var(--ink)'})}
+  }
+  night(dark,W);
+  // sky every 3 hours, hours, wave and swell numbers
+  T.forEach((d,i)=>{const h=d.getHours(),k=nowWx(i0+i);
+    if(h%3===0)o+=WX[k].replace('<svg ',`<svg x="${x(i)-12}" y="${G.sky-12}" width="24" height="24" `).replace('</svg>',`<title>${WXN[k]}</title></svg>`);
+    o+=txt(x(i),G.hr,hm(d),{s:10.5});
+    if(WV[i]!=null)o+=txt(x(i),G.wave,WV[i].toFixed(1),{s:12,c:'var(--ink)'});
+    if(SW[i]!=null)o+=txt(x(i),G.swell,SW[i].toFixed(1),{s:12,w:600,c:SWC})});
+  // swell
+  const sv=SW.filter(v=>v!=null),smax=Math.max(2,...sv)*1.02,sy=v=>G.base-v/smax*46,tag=[];
+  for(const q of runs(SW)){const c=curve(q.map(i=>[x(i),sy(SW[i])]));mid+=`<path d="${c}L${x(q.at(-1))},${G.base}L${x(q[0])},${G.base}Z" fill="#17a6a2" opacity=".38"/><path d="${c}" fill="none" style="stroke:${SWC}" stroke-width="2"/>`}
+  // tide
+  const tm=Math.max(.5,...SL.filter(v=>v!=null).map(Math.abs)),ty=v=>G.tide-v/tm*G.ta;
+  for(const q of runs(SL)){const c=curve(q.map(i=>[x(i),ty(SL[i])])),b=G.tide+G.ta+2;mid+=`<path d="${c}L${x(q.at(-1))},${b}L${x(q[0])},${b}Z" fill="#3b8fd9" opacity=".15"/><path d="${c}" fill="none" stroke="#3b8fd9" stroke-width="2"/>`}
+  for(const e of tides(T.map((_,k)=>i0+k))){const lab=`${e.hi?'High':'Low'} ${tfmt(e.t)}`,hw=lab.length*2.9+2,cx=Math.max(hw,Math.min(W-hw,xt(e.t))),cy=e.hi?ty(e.h)-5:ty(e.h)+13;
+    tag.push([cx-hw,cy-10,cx+hw,cy+3]);o+=txt(cx,cy,lab,{s:11,w:600,c:'light-dark(#1d6fb8,#8cc4f5)',halo:1})}
+  // where the sea forecast runs out before the wind forecast does
+  const last=SL.reduce((a,v,i)=>v!=null||SW[i]!=null?i:a,-1);
+  if(last>0&&last<n-2)for(let p=x(last)+14;p<W-150;p+=600)o+=txt(p,G.tide+30,'Tide and swell forecast not out this far yet',{a:'start',s:12});
+  // wind: arrows on a line, coloured by strength, red when gusts are over 35 km/h (same as Hour by hour)
+  const wh=Math.max(16,...SP),yW=v=>G.w1-v/wh*(G.w1-G.w0);
+  mid+=`<path d="${curve(SP.map((v,i)=>[x(i),yW(v)]))}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  SP.forEach((v,i)=>{const y=yW(v);
+    o+=`<g transform="translate(${x(i)},${y.toFixed(1)}) rotate(${DI[i]+180})"><title>${hm(T[i])}: ${dname(DI[i])} ${Math.round(cv(v))} ${U()}, gusts ${Math.round(cv(GU[i]))}</title><path d="M0,-9 L6,7 L0,3.5 L-6,7Z" fill="${GU[i]*1.852>35?'#e5243b':col(v)}" stroke="var(--ink)" stroke-width="1.1" stroke-linejoin="round"/></g>`+
+      txt(x(i),y+21,Math.round(cv(v)),{s:12,w:700,c:'var(--ink)',halo:1})+txt(x(i),y+31,'g'+Math.round(cv(GU[i])),{s:10,w:600,halo:1})});
+  // biggest swell of each day: dot, height and period, in the clearest spot beside the tide labels
+  for(const ix of D.values()){const c=ix.filter(i=>SW[i]!=null);if(!c.length)continue;const i=c.reduce((a,b)=>SW[b]>SW[a]?b:a),lab=`${SW[i].toFixed(1)} m${PE[i]!=null?` · ${Math.round(PE[i])} s`:''}`,hw=lab.length*3.1+2,py=sy(SW[i]);
+    let b=null;for(const dy of [-8,17,24])for(const dx of [0,-hw-7,hw+7,-2*hw-10,2*hw+10]){const cx=Math.max(hw,Math.min(W-hw,x(i)+dx)),cy=py+dy;if(cy>G.base-4)continue;
+      const cost=Math.abs(cx-x(i))/60+(dy>0?.4:0)+(tag.some(t=>cx-hw<t[2]&&cx+hw>t[0]&&cy-10<t[3]&&cy+3>t[1])?9:0);if(!b||cost<b[0])b=[cost,cx,cy]}
+    o+=`<circle cx="${x(i)}" cy="${py.toFixed(1)}" r="4" style="fill:${SWC}" stroke="var(--panel)" stroke-width="1.5"/>`+(b?txt(b[1],b[2],lab,{s:11.5,w:700,c:SWC,halo:1}):'')}
+  const nx=xt(cityNow());if(nx>0&&nx<W)o+=`<line x1="${nx.toFixed(1)}" x2="${nx.toFixed(1)}" y1="${G.moon+13}" y2="${G.base}" stroke="#ff5c8a" stroke-width="2"/>`+txt(nx+4,G.moon+22,'Now',{a:'start',s:11,w:700,c:'#e0356a',halo:1});
+  bg+=`<line x1="0" x2="${W}" y1="${G.base}" y2="${G.base}" stroke="var(--mut)"/>`;
+  const l=(y,a,b,c)=>txt(0,y,a,{a:'start',s:11,w:600,c})+(b?txt(0,y+11,b,{a:'start',s:10}):'');
+  const side=l(G.sky+4,'Sky')+l(G.moon+4,'Moon')+l(92,'Wind',U(),'var(--ink)')+txt(0,115,'g = gust',{a:'start',s:10})+l(G.tide-2,'Tide','','light-dark(#1d6fb8,#8cc4f5)')+l(G.base-14,'Swell','',SWC)+l(G.wave,'Waves m','','var(--ink)')+l(G.swell,'Swell m','',SWC);
+  const sc=box.querySelector('.seaS');
+  box.querySelector('.seaL').innerHTML=`<svg width="${G.lw}" height="${G.h}" aria-hidden="true">${side}</svg>`;
+  sc.innerHTML=`<svg width="${W}" height="${G.h}" role="img" aria-label="Sky, moon, wind, tide and swell for every hour">${bg}${mid}${o}</svg>`;
+  // open at the current hour; after that leave the graph where the user slid it
+  const key=curLat+','+curLon+dkey(T[0]);if(box.dataset.key!==key&&sc.clientWidth){box.dataset.key=key;sc.scrollLeft=Math.max(0,nx-G.cw*2.5)}
+  const foot=()=>{const i=Math.max(0,Math.min(n-1,Math.floor((sc.scrollLeft+sc.clientWidth/2)/G.cw))),s=sunTimes(T[i]),ic=u=>`<svg width="20" height="20" viewBox="-10 -11 20 20" aria-hidden="true">${sunIcon(0,0,u)}</svg>`;
+    box.querySelector('.seaF').innerHTML=s?`${n>30?`<b>${T[i].toLocaleDateString('en-AU',{weekday:'short',day:'numeric'})}</b>`:''}<span>${ic(1)}Sunrise ${tfmt(s.rise)}</span><span>${ic(0)}Sunset ${tfmt(s.set)}</span>`:''};
+  sc.onscroll=foot;foot();
 }
 function drawWind(s,i0,i1,step){
   const W=s.clientWidth,H=s.clientHeight;if(!W||!data)return;
@@ -845,7 +862,7 @@ function drawLong(){
 function grid(tb,idx,hourly){
   let day='',span=0;const cells=[];
   idx.forEach(i=>{const d=fmtD(data.t[i],{weekday:'long',day:'numeric',month:'short'});if(d!==day){if(span)cells.push([day,span]);day=d;span=0}span++});if(span)cells.push([day,span]);
-  const row=(lab,f,c)=>`<tr${c?` class="${c}"`:''}><th class="rh" scope="row">${lab}</th>${idx.map(f).join('')}</tr>`;
+  const row=(lab,f)=>`<tr><th class="rh" scope="row">${lab}</th>${idx.map(f).join('')}</tr>`;
   tb.innerHTML=`<tr><th class="rh"></th>${cells.map(([d,s])=>`<th colspan="${s}" class="day">${esc(s>2?d:'')}</th>`).join('')}</tr>`+
     row('Time',i=>`<td>${data.t[i].toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</td>`)+
     row('Sky',i=>{const k=skyOf(i);return k?`<td class="sky sky-${k[0]}" title="${k[1]}">${SKY[k[0]]}<span class="vh">${k[1]}</span></td>`:'<td>–</td>'})+
@@ -855,8 +872,7 @@ function grid(tb,idx,hourly){
     row(`Wind ${U()}`,i=>`<td class="w" style="background:${col(data.sp[i])}">${Math.round(cv(data.sp[i]))}</td>`)+
     row(`Gust ${U()}`,i=>`<td class="w" style="background:${col(data.gu[i])}">${Math.round(cv(data.gu[i]))}</td>`)+
     row('Rain %',i=>`<td>${data.pr[i]??'–'}</td>`))+
-    row('Waves m',i=>`<td>${data.wv[i]??'–'}</td>`,'sea')+
-    (hourly?row('Swell m',i=>`<td>${data.sw?.[i]!=null?data.sw[i].toFixed(1):'–'}</td>`,'sea'):'')+
+    (hourly?'':row('Waves m',i=>`<td>${data.wv[i]??'–'}</td>`))+
     (nearSyd?row('Planes',i=>{const p=planes(i);return `<td class="pl${p}" title="${['No arrivals expected','Possible arrivals (light winds)','Arrivals likely'][p]}">${p?PLANE:''}</td>`}):'');
   if(hourly)hourCharts(tb,idx);
 }
@@ -867,7 +883,7 @@ function hourCharts(tb,idx){
   const tds=[...tb.rows[1].cells].slice(1),sv=tb.querySelector('.hC');if(!tds.length||!sv)return;
   const L=sv.parentNode.getBoundingClientRect().left,W=sv.parentNode.clientWidth,xs=tds.map(c=>{const r=c.getBoundingClientRect();return r.left-L+r.width/2});
   const pts=a=>a.map(p=>p.join(',')).join(' '),lab=(x,y,t,c,fs=12,fw=700)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="${fw}" fill="${c}" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${t}</text>`;
-  const n=idx.length,TC='#e8590c',RC='#2f7fd6',H=170,top=20,bot=H-14;
+  const n=idx.length,TC='#e8590c',RC='#2f7fd6',H=180,top=20,bot=H-14;
   const te=idx.map(i=>data.te[i]),pr=idx.map(i=>data.pr[i]??0),sp=idx.map(i=>cv(data.sp[i])),gu=idx.map(i=>cv(data.gu[i])),di=idx.map(i=>data.di[i]);
   // each line gets its own scale on the same plot: temperature sits high, wind lower, rain fills from the bottom
   const tl=Math.min(...te),th=Math.max(...te),yT=v=>top+(1-(v-tl)/(th-tl||1))*66;
@@ -1151,8 +1167,8 @@ function renderWarns(){
 function render(){
   if(!data)return;
   const ni=nowIdx(),t0=days[0]?days[0].ix[0]:0,t1=days[0]?days[0].ix.at(-1)+1:24;
-  if(view==='today'){alerts();renderWarns();calUI();renderNow();drawTideWind($('sToday'),t0,t1);grid($('tToday'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<ni+24),true)}
-  if(view==='weeks'){const e=Math.min(data.t.length,t0+168);drawLong();weekRows($('dLong'),days.slice(0,16),0);drawTideWind($('sWeek'),t0,e,2);grid($('tWeek'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<e&&data.t[i].getHours()%3===0));moonList()}
+  if(view==='today'){alerts();renderWarns();calUI();renderNow();drawSea($('sToday'),t0,t1);grid($('tToday'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<ni+24),true)}
+  if(view==='weeks'){const e=Math.min(data.t.length,t0+168);drawLong();weekRows($('dLong'),days.slice(0,16),0);drawSea($('sWeek'),t0,days.at(-1).ix.at(-1)+1);grid($('tWeek'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<e&&data.t[i].getHours()%3===0));moonList()}
 }
 const ro=new ResizeObserver(()=>render());['sToday','sWeek','sLong'].forEach(id=>ro.observe($(id)));
 
