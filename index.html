@@ -143,7 +143,7 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 @media (max-width:380px){.bc{padding:7px 4px 7px 7px}.bc b{font-size:21px}.bc .bw svg{width:22px;height:22px}.bc .bw.pc svg{width:30px;height:30px}.bc .bu,.bc .bu svg{width:19px;height:19px}}
 .wrow{display:flex;gap:6px;flex-wrap:wrap}
 .wc{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:46px;padding:4px 6px;border-radius:10px;font-family:inherit;font-size:11px;font-weight:600;line-height:1.2;cursor:pointer}
-.wc svg{width:22px;height:22px;margin:0}.wc.r{background:light-dark(#fde8e8,#4a1518);border:1.5px solid #d92d2d;color:light-dark(#b01c1c,#ff8a8a)}
+a.wc{text-decoration:none}.wc svg{width:22px;height:22px;margin:0}.wc.r{background:light-dark(#fde8e8,#4a1518);border:1.5px solid #d92d2d;color:light-dark(#b01c1c,#ff8a8a)}
 .wc.a{background:light-dark(#fff4e5,#3a2a12);border:1.5px solid #f59e3b;color:light-dark(#8a4a00,#ffc27a)}.wc.on{box-shadow:0 0 0 2px var(--ink)}
 @keyframes wfl{50%{background:#d92d2d;border-color:#d92d2d;color:#fff}}@keyframes wfls{50%{stroke:#fff}}.wc.fl{animation:wfl 1s ease-in-out infinite}.wc.fl svg{animation:wfls 1s ease-in-out infinite}
 .calb{font:inherit;font-size:13px;padding:4px 10px;border-radius:999px;background:var(--panel);color:var(--ink);border:1px solid var(--line);cursor:pointer}
@@ -1106,6 +1106,9 @@ function southChange(reg,bom){
   const desc=[first.t&&`${first.dir} ${sp} km/h, gusts ${first.gu} km/h${first.drop>=2?`, ${first.drop}° cooler`:''}`,first.bom&&'BOM: '+first.bom.text].filter(Boolean).join('. ');
   return [[hot,'south',`${name} change ${when}`,desc,'Forecast',null,hot,`${name} ${when}`.trim()]];
 }
+// the Fire symbol opens the fire map itself (user, 17 Dec): NSW RFS Fires Near Me, which shows the places saved
+// under "My Locations" on that phone; VicEmergency when the fires come from there (Melbourne)
+const fireLink=items=>/VicEmergency/.test(items.map(w=>w[4]).join(' '))?'https://emergency.vic.gov.au/respond/':'https://www.rfs.nsw.gov.au/fire-information/fires-near-me';
 // one row of symbols with a word, one per kind of warning (red = serious); tap one to see what it is
 const WTYPE={heat:'Heat',storm:'Storm',hail:'Hail',rain:'Rain',flood:'Flood',fire:'Fire',ban:'Fire ban',wave:'Tsunami',quake:'Quake',wind:'Wind',south:'Southerly'};
 let wOpen=null;
@@ -1128,8 +1131,10 @@ function renderWarns(){
   const icon=ty=>ty==='hail'?wIcon('hail',chips.get(ty).red):ty==='ban'?wIcon('ban',chips.get(ty).red):wIcon(ty,chips.get(ty).red);
   const det=wOpen?chips.get(wOpen).items.map(([red,,t,,src,href])=>{const tag=href?'a':'span';
     return `<${tag} class="wd${red?' r':''}"${href?` href="${esc(href)}" target="_blank" rel="noopener"`:''}>${esc(t)}${src?` <small>${esc(src.split(' · ')[0])}${href?' ›':''}</small>`:''}</${tag}>`}).join(''):'';
-  el.innerHTML=keys.length?`<div class="bcard wcd"><div class="wrow"><h2>Warnings</h2>${keys.map(ty=>`<button type="button" class="wc ${chips.get(ty).red?'r':'a'}${chips.get(ty).fl?' fl':''}${wOpen===ty?' on':''}" data-t="${ty}" aria-expanded="${wOpen===ty}">${icon(ty)}<span>${esc(chips.get(ty).lab||WTYPE[ty])}</span></button>`).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}</div>`:'';
-  el.querySelectorAll('.wc').forEach(b=>b.onclick=()=>{if(b.dataset.t==='south')return;wOpen=wOpen===b.dataset.t?null:b.dataset.t;render()});
+  el.innerHTML=keys.length?`<div class="bcard wcd"><div class="wrow"><h2>Warnings</h2>${keys.map(ty=>{const c=chips.get(ty),cls=`wc ${c.red?'r':'a'}${c.fl?' fl':''}${wOpen===ty?' on':''}`,inner=`${icon(ty)}<span>${esc(c.lab||WTYPE[ty])}</span>`;
+    return ty==='fire'?`<a class="${cls}" href="${esc(fireLink(c.items))}" target="_blank" rel="noopener">${inner}</a>`
+      :`<button type="button" class="${cls}" data-t="${ty}" aria-expanded="${wOpen===ty}">${inner}</button>`}).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}</div>`:'';
+  el.querySelectorAll('button.wc').forEach(b=>b.onclick=()=>{if(b.dataset.t==='south')return;wOpen=wOpen===b.dataset.t?null:b.dataset.t;render()});
   const w={length:keys.length};
   // red dot number on the home-screen app icon = how many warnings are showing. iPhone only allows
   // it once notifications are allowed, so offer a one-tap button until they are.
