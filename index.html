@@ -308,10 +308,10 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
 
   <section id="v-weeks" hidden>
     <div class="panel">
-      <h2>Temperature and rain, next 16 days</h2>
+      <h2>Temperature and rain, next <span id="nLong">16</span> days</h2>
       <div class="legend" style="margin:0 0 6px"><span><i style="background:#e8590c;height:4px"></i> High temperature (°C)</span><span><i style="background:#2f7fd6;height:4px"></i> Chance of rain (%)</span></div>
       <div class="fig"><svg id="sLong" role="img" aria-label="Daytime high temperature and chance of rain, 16 days"></svg></div>
-      <p class="note">Orange line: each day's top temperature. Blue line: the day's highest chance of rain. After about a week the forecast is a rough guide only.</p>
+      <p class="note">Each grey stripe is one day: sky, then moon, then the top temperature. The blue numbers are the day's highest chance of rain. After about a week the forecast is a rough guide only.</p>
     </div>
     <div class="days" id="dLong"></div>
     <p class="note" style="margin:6px 2px 4px">Faded days are further out, where forecasts are less reliable: slightly faded from day 9, more faded from day 11.</p>
@@ -842,26 +842,32 @@ function drawWind(s,i0,i1,step){
   s.innerHTML=o;
 }
 
+// "Temperature and rain": one column per day, every day labelled, all on screen at once (user, 23 Dec).
+// Top to bottom: sky, moon, high temperature line, rain area with its % underneath, day and date. Columns alternate two pale greys.
 function drawLong(){
   const s=$('sLong'),W=s.clientWidth,H=s.clientHeight;if(!W||!days.length)return;
-  const pl=34,pr=40,pt=22,pb=40,n=days.length,cw=(W-pl-pr)/n,ih=H-pt-pb,TC='#e8590c',RC='#2f7fd6';
-  const lo=Math.floor(Math.min(...days.map(d=>d.hi))/5)*5-5,hi=Math.ceil(Math.max(...days.map(d=>d.hi))/5)*5;
-  const x=i=>pl+i*cw+cw/2,y=v=>pt+ih-(v-lo)/(hi-lo)*ih,yr=v=>pt+ih-v/100*ih;
-  let o='';
-  for(let v=lo;v<=hi;v+=5)o+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="${TC}">${v}°</text>`;
-  [0,50,100].forEach(v=>o+=`<text x="${W-pr+6}" y="${yr(v)+4}" font-size="12" fill="${RC}">${v}%</text>`);
-  const rp=days.map((d,i)=>[x(i),yr(d.pr)]),tp=days.map((d,i)=>[x(i),y(d.hi)]),pts=a=>a.map(p=>p.join(',')).join(' ');
-  o+=`<polygon points="${x(0)},${yr(0)} ${pts(rp)} ${x(n-1)},${yr(0)}" fill="${RC}" opacity=".12"/>`;
-  o+=`<polyline points="${pts(rp)}" fill="none" stroke="${RC}" stroke-width="2.5" stroke-linejoin="round"/>`;
-  o+=`<polyline points="${pts(tp)}" fill="none" stroke="${TC}" stroke-width="3" stroke-linejoin="round"/>`;
-  const every=cw>=24?1:2;
-  days.forEach((d,i)=>{const cx=x(i);
-    o+=`<circle cx="${cx}" cy="${rp[i][1]}" r="3" fill="${RC}"/><circle cx="${cx}" cy="${tp[i][1]}" r="3.5" fill="${TC}"/>`;
-    if(i%every===0){const dip=i>0&&i<n-1&&d.hi<days[i-1].hi&&d.hi<days[i+1].hi;
-      o+=`<text x="${cx}" y="${tp[i][1]+(dip?18:-8)}" text-anchor="middle" font-size="12" font-weight="700" fill="${TC}" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${Math.round(d.hi)}</text>`;
-      o+=`<text x="${cx}" y="${H-22}" text-anchor="middle" font-size="12" fill="var(--mut)">${fmtD(d.d,{weekday:'narrow'})}</text><text x="${cx}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mut)">${d.d.getDate()}</text>`}
-  });
-  s.innerHTML=o;
+  const n=days.length;$('nLong').textContent=n;
+  const cw=W/n,TC='light-dark(#c9480a,#ff8a4c)',RC='light-dark(#1d6fb8,#8cc4f5)',ic=Math.min(26,cw),mr=Math.min(9,cw*.36),fs=cw<18?11:cw<30?12.5:14;
+  const sky=16,moon=43,t0=88,t1=158,r0=182,r1=H-58; // t0-t1 temperature band, r0-r1 rain band
+  const his=days.map(d=>d.hi),lo=Math.min(...his),span=Math.max(8,Math.max(...his)-lo);
+  const x=i=>(i+.5)*cw,y=v=>t1-(v-lo)/span*(t1-t0),yr=v=>r1-v/100*(r1-r0);
+  const txt=(px,py,v,c,o='')=>`<text x="${px.toFixed(1)}" y="${py.toFixed(1)}" text-anchor="middle" font-size="${fs}" style="fill:${c}" ${o}>${v}</text>`;
+  const rp=days.map((d,i)=>[x(i),yr(d.pr)]),tp=days.map((d,i)=>[x(i),y(d.hi)]),pts=a=>a.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ');
+  const shade=i=>i%2?'light-dark(#e9ecef,#1a3c61)':'light-dark(#f6f7f8,#13355a)';
+  // number goes under the dot where the line climbs steeply away from it, so the line never crosses the number
+  const climb=(i,j)=>tp[j]?(tp[i][1]-tp[j][1])/cw:0,under=i=>Math.max(climb(i,i-1),climb(i,i+1))>.9&&Math.min(climb(i,i-1),climb(i,i+1))>-.9;
+  let bg='',o='';
+  days.forEach((d,i)=>{const cx=x(i),k=dayWx(d.ix),m=dayMoon(d.d),big=m.ev&&m.ev.p%.5===0;
+    bg+=`<rect x="${(i*cw).toFixed(1)}" y="0" width="${cw.toFixed(1)}" height="${H}" fill="${shade(i)}"/>`;
+    o+=`<g><title>${esc(WXN[k])}</title>${WX[k].replace('<svg ',`<svg x="${(cx-ic/2).toFixed(1)}" y="${sky-ic/2}" width="${ic}" height="${ic}" `)}</g>`;
+    o+=`<g><title>${esc(m.name)}</title>${moonSvg(m.p,mr).replace('<svg ',`<svg x="${(cx-mr-1).toFixed(1)}" y="${moon-mr-1}" `)}</g>`;
+    if(big)o+=`<text x="${cx.toFixed(1)}" y="${moon+20}" text-anchor="middle" font-size="${cw<18?8:9.5}" font-weight="700" style="fill:var(--ink)">${m.ev.p?'Full':'New'}</text>`;
+    o+=`<circle cx="${cx.toFixed(1)}" cy="${rp[i][1].toFixed(1)}" r="2.5" style="fill:${RC}"/><circle cx="${cx.toFixed(1)}" cy="${tp[i][1].toFixed(1)}" r="3.5" style="fill:${TC}"/>`;
+    o+=txt(cx,tp[i][1]+(under(i)?17:-9),Math.round(d.hi),TC,`font-weight="700" stroke-width="3" stroke-linejoin="round" paint-order="stroke" stroke="${shade(i)}"`)+txt(cx,H-42,Math.round(d.pr),RC,`font-weight="600"${d.pr>=100&&cw<24?` textLength="${(cw-2).toFixed(1)}" lengthAdjust="spacingAndGlyphs"`:''}`);
+    const wd=fmtD(d.d,{weekday:'short'});
+    o+=txt(cx,H-23,esc(cw<30?wd.slice(0,2):wd),'var(--ink)','font-weight="700"')+txt(cx,H-7,d.d.getDate(),'var(--mut)')});
+  bg+=`<line x1="0" x2="${W}" y1="${r1}" y2="${r1}" stroke="var(--mut)" opacity=".5"/><polygon points="${x(0).toFixed(1)},${r1} ${pts(rp)} ${x(n-1).toFixed(1)},${r1}" style="fill:${RC}" opacity=".18"/><polyline points="${pts(rp)}" fill="none" style="stroke:${RC}" stroke-width="2" stroke-linejoin="round"/><polyline points="${pts(tp)}" fill="none" style="stroke:${TC}" stroke-width="3" stroke-linejoin="round"/>`;
+  s.innerHTML=bg+o;
 }
 
 function grid(tb,idx,hourly){
@@ -924,7 +930,7 @@ const WX={
  part:'<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#f7891f" stroke-width="2.2" stroke-linecap="round"><path d="M13 2v3M3 12h3M5.5 4.5l2 2M20.5 4.5l-2 2"/></g><circle cx="13" cy="12.5" r="6.2" fill="#f7891f"/><path d="M11 27h14a4.6 4.6 0 0 0-.5-9.2A6.4 6.4 0 0 0 12.4 19 4 4 0 0 0 11 27z" fill="#cfe6fb" stroke="#7fb3e0" stroke-width="1.2"/></svg>',
  cloud:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 25h17a5.5 5.5 0 0 0-.6-11A7.7 7.7 0 0 0 9.6 15.5 4.8 4.8 0 0 0 8 25z" fill="#cfe6fb" stroke="#7fb3e0" stroke-width="1.3"/></svg>',
  rain:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 19h17a5 5 0 0 0-.6-10A7 7 0 0 0 9.5 10.4 4.4 4.4 0 0 0 7 19z" fill="#4a7fb5"/><g stroke="#3b8fd9" stroke-width="2.2" stroke-linecap="round"><path d="M10 22.5l-1.5 4M16 22.5l-1.5 4M22 22.5l-1.5 4"/></g></svg>',
- storm:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18h17a5 5 0 0 0-.6-10A7 7 0 0 0 9.5 9.4 4.4 4.4 0 0 0 7 18z" fill="#1f3f66"/><path d="M17 17.5l-4.5 7h4l-2 6.5 7-9h-4.2l2.2-4.5z" fill="#f6d743" stroke="#c9a400" stroke-width=".6" stroke-linejoin="round"/></svg>'};
+ storm:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18h17a5 5 0 0 0-.6-10A7 7 0 0 0 9.5 9.4 4.4 4.4 0 0 0 7 18z" fill="#1f3f66" style="stroke:light-dark(transparent,#8fb4d6)" stroke-width="1.2"/><path d="M17 17.5l-4.5 7h4l-2 6.5 7-9h-4.2l2.2-4.5z" fill="#f6d743" stroke="#c9a400" stroke-width=".6" stroke-linejoin="round"/></svg>'};
 WX.rainp='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 19h17a5 5 0 0 0-.6-10A7 7 0 0 0 9.5 10.4 4.4 4.4 0 0 0 7 19z" fill="#cfe6fb" stroke="#7fb3e0" stroke-width="1.2"/><g stroke="#3b8fd9" stroke-width="2.2" stroke-linecap="round"><path d="M10 22.5l-1.5 4M16 22.5l-1.5 4M22 22.5l-1.5 4"/></g></svg>';
 WX.moon='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M19 4a12 12 0 1 0 9 19.5A10 10 0 0 1 19 4z" fill="#f3ecd2" stroke="#d8cfa8" stroke-width="1"/></svg>';
 WX.npart='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 3a8.5 8.5 0 1 0 6.5 13.5A7 7 0 0 1 15 3z" fill="#f3ecd2" stroke="#d8cfa8" stroke-width="1"/><path d="M11 27h14a4.6 4.6 0 0 0-.5-9.2A6.4 6.4 0 0 0 12.4 19 4 4 0 0 0 11 27z" fill="#cfe6fb" stroke="#7fb3e0" stroke-width="1.2"/></svg>';
