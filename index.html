@@ -199,6 +199,9 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
 /* Tighter Today so it fits one phone screen down to the end of Hour by hour */
 .wcd .wrow{align-items:center}.wcd .wrow h2{margin:0 4px 0 2px;font-size:12px}
 .bc{display:grid;grid-template-columns:auto auto auto;align-items:center;justify-content:space-between}.bc .bf{grid-column:1/-1}
+.bg>small{white-space:nowrap}@media (max-width:380px){.bg>small{letter-spacing:-.03em}#loc{letter-spacing:-.04em;padding:0 2px 0 5px}}.bc{flex:1;align-content:center}
+.bc .bs{display:flex;align-items:center;gap:3px;opacity:1;margin-top:2px;font-size:12px}.bs svg{width:18px;height:15px;flex:none}.bc.ngt .bs svg{color:#ffc35a}.bc.mor .bs svg{color:#a63c00}
+#loc,.hero small b{font-weight:700}.hero small b{color:var(--ink)}
 @media (max-width:640px){
   header h1{display:none}
   .sub{margin-top:0}
@@ -208,9 +211,9 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
   .bcard{padding:6px 8px 8px}
   .wc{flex-direction:row;gap:5px;padding:3px 8px;font-size:12px;min-height:30px}.wc svg{width:18px;height:18px}
   .bgs{gap:6px}.bg{gap:1px}.bg>small{font-size:11px}
-  .bc{padding:6px 5px 6px 7px;min-height:40px;gap:1px 2px}.bc b{font-size:22px}
+  .bc{padding:4px 5px 4px 7px;min-height:40px;gap:0 2px}.bc b{font-size:22px}
+  .bc .bf{margin-top:1px}.bc .bs{margin-top:3px;line-height:1}.bs svg{height:13px}.bcard{padding:4px 8px 6px}.alerts{margin-bottom:4px;gap:4px}.hero{margin-bottom:4px}
   .bc .bw svg{width:24px;height:24px}.bc .bw.pc svg{width:30px;height:30px;margin:-4px -2px}.bc .bu,.bc .bu svg{width:20px;height:20px}
-  .hero{margin-bottom:6px}
   .hero strong{font-size:56px;letter-spacing:-1.5px}.hero .wxbig svg{width:48px;height:48px}
   .hero .ht>span{font-size:14px;margin-top:2px}.hero small{margin-top:0}
   .hero .cmp{margin:0 18px 0 14px}.hero small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hero .badge{left:-24px;top:-4px}.hmoon{right:-20px;top:-2px}
@@ -552,10 +555,10 @@ async function load(){
     data={t:pick(H.time).map(s=>new Date(s)),sp:pick(H.wind_speed_10m),gu:pick(H.wind_gusts_10m.map((g,i)=>g??H.wind_speed_10m[i])),di:pick(H.wind_direction_10m),te:pick(H.temperature_2m),pr:pick(H.precipitation_probability),rn:pick(H.precipitation),wc:pick(H.weather_code),dy:pick(H.is_day),pm:pick(H.pressure_msl||[]),wv:pick(H.time.map(s=>wm.get(s)??null)),sw:pick(H.time.map(s=>sm.get(s)?.[0]??null)),swp:pick(H.time.map(s=>sm.get(s)?.[1]??null)),sl:pick(H.time.map(s=>tm.get(s)??null)),fd:pick(H.time.map((_,i)=>H.apparent_temperature&&H.apparent_temperature[i]!=null?H.apparent_temperature[i]-H.temperature_2m[i]:null)),cur:null,fc:f.current||null};
     data.ap=new Map();if(ap&&ap.hourly)ap.hourly.time.forEach((t,i)=>data.ap.set(new Date(t).getTime(),[ap.hourly.wind_direction_10m[i],ap.hourly.wind_speed_10m[i]]));
     sample=false;
-    $('status').textContent=gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:'No BOM station nearby; using forecast temperature. ')+'Forecast updated '+new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});
+    $('status').innerHTML=esc(gpsMsg)+(L.st?`Nearest BOM station: <b>${esc(ns.n)}</b> (${Math.round(ns.d)} km). `:'No BOM station nearby; using forecast temperature. ')+'Forecast updated '+new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});
   }catch(e){
     tzShift=0;data=sampleData();sample=true;
-    $('status').innerHTML='<span class="flag">Sample data</span> '+esc(gpsMsg+(L.st?`Nearest BOM station: ${ns.n} (${Math.round(ns.d)} km). `:''))+'Couldn\'t get the forecast, showing sample data. Reason: '+esc(e&&e.message?e.message:String(e))+'. Reopen the app to try again.';
+    $('status').innerHTML='<span class="flag">Sample data</span> '+esc(gpsMsg)+(L.st?`Nearest BOM station: <b>${esc(ns.n)}</b> (${Math.round(ns.d)} km). `:'')+'Couldn\'t get the forecast, showing sample data. Reason: '+esc(e&&e.message?e.message:String(e))+'. Reopen the app to try again.';
   }
   data.st=L.st;makeDays();render();showLocalTime();if(L.st)loadObs(L.st);warnAt=Date.now();loadWarns();
 }
@@ -625,10 +628,12 @@ const RAINPC=(k,pk)=>{const dark=k!=='rainp',fill=k==='storm'?'#1f3f66':dark?'#4
   return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 22h22a5 5 0 0 0 .2-10A8 8 0 0 0 11.2 9.6 6.2 6.2 0 0 0 5 22z" fill="${fill}" stroke="${dark?'#9ec3ea':'#7fb3e0'}" stroke-width=".8"/><text x="16" y="19.6" text-anchor="middle" font-size="${pk>=100?7:8.5}" letter-spacing="-.3" font-weight="700" fill="${ink}" font-family="system-ui,sans-serif">${pk}%</text>${below}</svg>`};
 const nearI=t=>{let b=0;data.t.forEach((d,i)=>{if(Math.abs(d-t)<Math.abs(data.t[b]-t))b=i});return b};
 function bring(){
-  const now=cityNow(),H=36e5,day0=d=>d.getDate()===now.getDate()?'today':d.getDate()===new Date(now.getTime()+864e5).getDate()?'tomorrow':fmtD(d,{weekday:'short'});
+  const now=cityNow(),H=36e5,day0=d=>d.getDate()===now.getDate()?'Today':d.getDate()===new Date(now.getTime()+864e5).getDate()?'Tomorrow':fmtD(d,{weekday:'short'});
   const umb=pk=>pk>=50?{c:'wet',t:`Umbrella: rain likely (${pk}%)`}:pk>=25?{c:'maybe',t:`Umbrella maybe: ${pk}% chance of rain`}:null;
-  const card=(cls,name,when,tv,k,pk,fl)=>{const u=umb(pk),lab=`${name} ${when}: ${tv}°${fl!=null?`, feels like ${fl}°`:''}, ${WXN[k]}, ${pk}% chance of rain${u?'. '+u.t:''}`;
-    return `<div class="bg"><small>${name}</small><div class="bc ${cls}" title="${esc(lab)}" aria-label="${esc(lab)}" role="img"><b>${tv}°</b><span class="bw${/rain|storm/.test(k)?' pc':''}">${/rain|storm/.test(k)?RAINPC(k,pk):WX[k]}</span>${u?`<span class="bu ${u.c}">${UMB}</span>`:'<span class="bu"></span>'}${fl!=null?`<small class="bf">Feels like ${fl}°</small>`:''}</div></div>`};
+  const card=(cls,name,date,time,tv,k,pk,fl,sun)=>{const u=umb(pk),when=day0(date),lab=`${name} ${when}${time?', '+time:''}: ${tv}°${fl!=null?`, feels like ${fl}°`:''}, ${WXN[k]}, ${pk}% chance of rain${u?'. '+u.t:''}${sun?`. ${sun.up?'Sunrise':'Sunset'} ${tfmt(sun.t)}`:''}`;
+    return `<div class="bg"><small>${name} ${when}</small><div class="bc ${cls}" title="${esc(lab)}" aria-label="${esc(lab)}" role="img"><b>${tv}°</b><span class="bw${/rain|storm/.test(k)?' pc':''}">${/rain|storm/.test(k)?RAINPC(k,pk):WX[k]}</span>${u?`<span class="bu ${u.c}">${UMB}</span>`:'<span class="bu"></span>'}${fl!=null?`<small class="bf">Feels like ${fl}°</small>`:''}${sun?`<small class="bf bs"><svg viewBox="-9 -9 18 15" aria-hidden="true">${sunIcon(0,0,sun.up,'currentColor')}</svg>${tfmt(sun.t)}</small>`:''}</div></div>`};
+  // sunrise (up) or sunset for the day a card is about; none inside the polar circles
+  const sunOn=(d,up)=>{const s=sunTimes(d);return s&&{up,t:up?s.rise:s.set}};
   const fr=x=>x==null||isNaN(x)?null:Math.round(x);
   const out=[];
   // Morning: 5:30 am. Until 9 am keep this morning (BOM's real 5:30 reading once it's in), then tomorrow
@@ -637,17 +642,17 @@ function bring(){
   if(v){const real=keep&&data.gym,tv=Math.round(real?data.gym.temp:v.te),m=rainPeak(new Date(g-1.5*H),new Date(+g+1.5*H));
     // feels like: BOM's real 5:30 feels-like once it's in, else the forecast's feels-like gap added to the shown temp
     const fl=real&&data.gym.feels!=null?fr(data.gym.feels):v.fd!=null?fr((real?data.gym.temp:v.te)+v.fd):null;
-    out.push(card('mor','Morning','5:30am '+(keep?'this morning':day0(g)),tv,nowWx(nearI(g)),m?m.pk:0,fl))}
+    out.push(card('mor','Morning',g,'5:30am',tv,nowWx(nearI(g)),m?m.pk:0,fl,sunOn(g,1)))}
   // Day: the day's high and sky, umbrella 7 am to 5 pm; after 5 pm it shows tomorrow
   const d1=new Date(now),d2=new Date(now);d1.setHours(7,0,0,0);d2.setHours(17,0,0,0);
   if(d2<=now){d1.setDate(d1.getDate()+1);d2.setDate(d2.getDate()+1)}else if(d1<now)d1.setTime(now.getTime()-H+1);
   const td=(days||[]).find(d=>dkey(d.d)===dkey(d2));
   if(td){const u=rainPeak(d1,d2),fv=data.fd?td.ix.filter(i=>data.te[i]!=null&&data.fd[i]!=null).map(i=>data.te[i]+data.fd[i]):[];
-    out.push(card('day','Day',day0(d2),Math.round(td.hi),dayWx(td.ix),u?u.pk:0,fv.length?fr(Math.max(...fv)):null))}
+    out.push(card('day','Day',d2,'',Math.round(td.hi),dayWx(td.ix),u?u.pk:0,fv.length?fr(Math.max(...fv)):null))}
   // Evening: 11 pm temperature and sky, umbrella 5 to 11 pm
   const e1=new Date(now),e2=new Date(now);e1.setHours(17,0,0,0);e2.setHours(23,0,0,0);if(e2<=now){e1.setDate(e1.getDate()+1);e2.setDate(e2.getDate()+1)}
   const ve=at(e2);if(ve){const ue=rainPeak(e1<now?new Date(now.getTime()-H+1):e1,e2);
-    out.push(card('ngt','Evening','11pm '+(e2.getDate()===now.getDate()?'tonight':day0(e2)),Math.round(ve.te),nowWx(nearI(e2)),ue?ue.pk:0,ve.fd!=null?fr(ve.te+ve.fd):null))}
+    out.push(card('ngt','Evening',e2,'11pm',Math.round(ve.te),nowWx(nearI(e2)),ue?ue.pk:0,ve.fd!=null?fr(ve.te+ve.fd):null,sunOn(e2,0)))}
   return out.length?`<div class="bcard bring"><h2 class="vh">Bring</h2><div class="bgs">${out.join('')}</div></div>`:'';
 }
 function alerts(){
@@ -674,7 +679,7 @@ function compassSvg(d,col,sp){
 }
 function heroTemp(i){
   const c=data.cur,f=v=>v==null?'–':Math.round(v);
-  if(c)return{n:c.temp,t:f(c.temp),sub:`Feels like ${f(c.feels)}°`+(c.hum!=null?` · Humidity ${c.hum}%`:''),src:`Now at ${c.name.split(' - ').pop()}, ${c.time.split('/').pop().replace(/^0/,'')}`};
+  if(c)return{n:c.temp,t:f(c.temp),sub:`Feels like ${f(c.feels)}°`+(c.hum!=null?` · Humidity ${c.hum}%`:''),at:c.name.split(' - ').pop(),src:`, ${c.time.split('/').pop().replace(/^0/,'')}`};
   if(data.fc)return{n:data.fc.temperature_2m,t:f(data.fc.temperature_2m),sub:`Feels like ${f(data.fc.apparent_temperature)}°`+(data.fc.relative_humidity_2m!=null?` · Humidity ${data.fc.relative_humidity_2m}%`:''),src:!data.st?'Model estimate (no BOM station nearby)':data.obsErr==='old'?'Model estimate (BOM station reading is out of date)':data.obsErr?'Model estimate (couldn\'t reach BOM just now)':'Model estimate (loading BOM reading…)'};
   return{n:data.te[i],t:Math.round(data.te[i]),sub:sample?'Sample temperature':'Forecast temperature now',src:''};
 }
@@ -687,7 +692,7 @@ function heroRange(now){
 }
 function renderHero(i){
   const p=planes(i),h=heroTemp(i);
-  $('hero').innerHTML=`<div class="ht"><div class="tnow"><strong>${esc(String(h.t))}°</strong>${heroRange(h.n)}${(k=>`<span class="wxbig" role="img" aria-label="${WXN[k]}" title="${WXN[k]}">${WX[k]}</span>`)(nowWx(i))}</div><span>${esc(h.sub)}</span>${h.src?`<small>${esc(h.src)}</small>`:''}</div>
+  $('hero').innerHTML=`<div class="ht"><div class="tnow"><strong>${esc(String(h.t))}°</strong>${heroRange(h.n)}${(k=>`<span class="wxbig" role="img" aria-label="${WXN[k]}" title="${WXN[k]}">${WX[k]}</span>`)(nowWx(i))}</div><span>${esc(h.sub)}</span>${h.src?`<small>${h.at?`Now at <b>${esc(h.at)}</b>`:''}${esc(h.src)}</small>`:''}</div>
   <div class="cmp">${compassSvg(data.di[i],col(data.sp[i]),Math.round(cv(data.sp[i])))}${nearSyd?`<span class="badge pl${p}" role="img" aria-label="${['No planes landing over Simmons St','Planes may land over Simmons St (light winds)','Planes landing over Simmons St'][p]}">${PLANE.replace('fill="currentColor"','')}</span>`:''}${(mp=>`<span class="hmoon" title="${esc(moonName(mp))}">${moonSvg(mp,13)}</span>`)(moonP(new Date()))}</div>`;
 }
 // Pressure trend over the last 3 hours: BOM readings when we have them, else the forecast model.
@@ -744,7 +749,7 @@ function sunTimes(t){
   return {rise:at(tr-w),set:at(tr+w)};
 }
 // small half sun on the horizon with an arrow: up = sunrise, down = sunset
-const sunIcon=(cx,cy,up)=>`<g transform="translate(${cx.toFixed(1)},${cy})" style="stroke:${SUNC};fill:none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M-4.2,4a4.2,4.2 0 0 1 8.4,0Z" style="fill:${SUNC}" stroke="none"/><path d="M-8,4H8M-6.6,-.6l1,.8M6.6,-.6l-1,.8M0,-8V-2.6M-2.4,${up?-5.8:-4.8}L0,${up?-8.2:-2.4}L2.4,${up?-5.8:-4.8}"/></g>`;
+const sunIcon=(cx,cy,up,c=SUNC)=>`<g transform="translate(${cx.toFixed(1)},${cy})" style="stroke:${c};fill:none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M-4.2,4a4.2,4.2 0 0 1 8.4,0Z" style="fill:${c}" stroke="none"/><path d="M-8,4H8M-6.6,-.6l1,.8M6.6,-.6l-1,.8M0,-8V-2.6M-2.4,${up?-5.8:-4.8}L0,${up?-8.2:-2.4}L2.4,${up?-5.8:-4.8}"/></g>`;
 // smooth line through points
 function curve(P){let d=`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
   for(let k=0;k<P.length-1;k++){const a=P[k-1]||P[k],b=P[k],c=P[k+1],e=P[k+2]||c;
