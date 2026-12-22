@@ -911,6 +911,14 @@ function hourCharts(tb,idx){
   const wh=Math.max(...sp,1),yW=v=>bot-38-v/wh*(bot-top-96);
   const yR=v=>bot-v/100*(bot-top);
   const rp=pr.map((v,k)=>[xs[k],yR(v)]),tp=te.map((v,k)=>[xs[k],yT(v)]),wp=sp.map((v,k)=>[xs[k],yW(v)]),gp=gu.map((v,k)=>[xs[k],yW(v)]);
+  // night hours shaded grey, an orange line and sun symbol with the time at each sunrise and sunset (same look as Wind and Sea)
+  const SH=22,step=n>1?xs[1]-xs[0]:40,t0=+data.t[idx[0]],tx=t=>xs[0]+(t-t0)/36e5*step;
+  let bg='',sun='',dark=0;const night=(a,b)=>{a=Math.max(0,a);b=Math.min(W,b);if(b>a)bg+=`<rect x="${a.toFixed(1)}" y="0" width="${(b-a).toFixed(1)}" height="${H+SH}" style="fill:light-dark(#e6eaee,#0a1f38)"/>`};
+  const dd=new Date(t0-864e5),last=+data.t[idx[n-1]]+864e5;let ok=true;
+  for(;+dd<=last;dd.setDate(dd.getDate()+1)){const st=sunTimes(dd);if(!st){ok=false;break}
+    const r=tx(+st.rise),e=tx(+st.set);night(dark,r);dark=e;
+    for(const [p,up,t] of [[r,1,st.rise],[e,0,st.set]])if(p>4&&p<W-4)sun+=`<line x1="${p.toFixed(1)}" x2="${p.toFixed(1)}" y1="18" y2="${H+SH}" style="stroke:${SUNC}" stroke-width="1.5"/><g><title>${up?'Sunrise':'Sunset'} ${tfmt(t)}</title>${sunIcon(p,9,up)}</g><text x="${(p+11).toFixed(1)}" y="13" font-size="11" font-weight="700" style="fill:${SUNC}" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${tfmt(t)}</text>`}
+  if(ok)night(dark,W);else bg='';
   let o=`<line x1="0" x2="${W}" y1="${bot}" y2="${bot}" stroke="var(--line)"/><line x1="0" x2="${W}" y1="${yR(50)}" y2="${yR(50)}" stroke="var(--line)" stroke-dasharray="3 4"/>`;
   o+=`<polygon points="${xs[0]},${bot} ${pts(rp)} ${xs[n-1]},${bot}" fill="${RC}" opacity=".13"/><polyline points="${pts(rp)}" fill="none" stroke="${RC}" stroke-width="2" stroke-linejoin="round"/>`;
   o+=`<polyline points="${pts(wp)}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>`;
@@ -921,7 +929,7 @@ function hourCharts(tb,idx){
     o+=`<g transform="translate(${x},${wp[k][1]}) rotate(${di[k]+180})"><path d="M0,-9 L6,7 L0,3.5 L-6,7Z" fill="${data.gu[idx[k]]*1.852>35?'#e5243b':col(data.sp[idx[k]])}" stroke="var(--ink)" stroke-width="1.2" stroke-linejoin="round"/></g>`+lab(x,wp[k][1]+22,Math.round(sp[k]),'var(--ink)',12);
     o+=`<circle cx="${x}" cy="${tp[k][1]}" r="3.5" fill="${TC}"/>`+lab(x,tp[k][1]-8,Math.round(te[k]),TC,13);
   }
-  sv.setAttribute('height',H+4);sv.setAttribute('width',W);sv.innerHTML=o;
+  sv.setAttribute('height',H+SH+4);sv.setAttribute('width',W);sv.innerHTML=bg+sun+`<g transform="translate(0,${SH})">${o}</g>`;
 }
 
 // High and low tides from hourly sea level: local extrema, refined with a parabola through 3 points
