@@ -287,7 +287,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="panel">
       <h2 id="todayh">Wind and Sea</h2>
       <div class="sea" id="sToday"><div class="seaL"></div><div class="seaS" tabindex="0"></div><div class="seaF"></div></div>
-      <details class="how"><summary>How to read this graph</summary><p class="note">The height of the wind arrows shows the speed and they point where the wind blows to. The number underneath is the speed, then g for gusts. Arrows turn red when gusts are over 35 km/h. Blue is the tide, with high and low times. Teal is the swell height; the dot marks the biggest swell of the day with its height and period (more seconds means more powerful waves). Grey is night, the orange lines are sunrise and sunset, the dashed lines are midnight and the pink line is now. A small sun beside the moon means the Sun and Moon pull together, so expect bigger tides. A bigger moon marks the day it is closest to Earth.</p></details>
+      <details class="how"><summary>How to read this graph</summary><p class="note">The height of the wind arrows shows the speed and they point where the wind blows to. The number underneath is the speed, then g for gusts. Arrows turn red when gusts are over 35 km/h. Blue is the tide, with high and low times. Teal is the swell height; the dot marks the biggest swell of the day with its height and seconds. Gap sec, in the bottom row, is the time between one swell wave and the next: around 10 seconds or more means more powerful waves. Grey is night, the orange lines are sunrise and sunset, the dashed lines are midnight and the pink line is now. A small sun beside the moon means the Sun and Moon pull together, so expect bigger tides. A bigger moon marks the day it is closest to Earth.</p></details>
     </div>
     <div class="srcwrap">
       <div class="panel">
@@ -319,7 +319,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="panel">
       <h2>Wind and Sea, next 16 days</h2>
       <div class="sea" id="sWeek"><div class="seaL"></div><div class="seaS" tabindex="0"></div><div class="seaF"></div></div>
-      <details class="how"><summary>How to read this graph</summary><p class="note">The height of the wind arrows shows the speed and they point where the wind blows to. The number underneath is the speed, then g for gusts. Arrows turn red when gusts are over 35 km/h. Blue is the tide, with high and low times. Teal is the swell height; the dot marks the biggest swell of the day with its height and period (more seconds means more powerful waves). Grey is night, the orange lines are sunrise and sunset, the dashed lines are midnight and the pink line is now. A small sun beside the moon means the Sun and Moon pull together, so expect bigger tides. A bigger moon marks the day it is closest to Earth.</p></details>
+      <details class="how"><summary>How to read this graph</summary><p class="note">The height of the wind arrows shows the speed and they point where the wind blows to. The number underneath is the speed, then g for gusts. Arrows turn red when gusts are over 35 km/h. Blue is the tide, with high and low times. Teal is the swell height; the dot marks the biggest swell of the day with its height and seconds. Gap sec, in the bottom row, is the time between one swell wave and the next: around 10 seconds or more means more powerful waves. Grey is night, the orange lines are sunrise and sunset, the dashed lines are midnight and the pink line is now. A small sun beside the moon means the Sun and Moon pull together, so expect bigger tides. A bigger moon marks the day it is closest to Earth.</p></details>
     </div>
     <div class="panel"><h2>Every 3 hours</h2><div class="grid"><table id="tWeek"></table></div></div>
     <div class="panel">
@@ -542,14 +542,14 @@ async function load(){
     const [f,ap,m]=await Promise.all([
       fetch(`https://api.open-meteo.com/v1/forecast?${q}&forecast_days=16&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,weather_code,is_day,pressure_msl,apparent_temperature&wind_speed_unit=kn&current=temperature_2m,apparent_temperature,relative_humidity_2m&models=${model}`).then(async r=>{if(!r.ok){let w='';try{w=(await r.json()).reason||''}catch(e){}throw new Error(`forecast service said ${r.status}${w?': '+w:''}`)}return r.json()}),
       nearSyd?fetch(`https://api.open-meteo.com/v1/forecast?latitude=-33.946&longitude=151.177&timezone=Australia%2FSydney&forecast_days=16&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&models=${model}`).then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null),
-      marine(q,'wave_height,swell_wave_height,swell_wave_period')
+      marine(q,'wave_height,swell_wave_height,swell_wave_period,swell_wave_peak_period')
     ]);
     const tq=nearSyd?'latitude=-33.84&longitude=151.30&timezone=auto':q;
     const tj=await marine(tq,'sea_level_height_msl');
     tzShift=((f.utc_offset_seconds||0)/60+new Date().getTimezoneOffset())*60e3;
     const H=f.hourly,wm=new Map(),tm=new Map(),sm=new Map();
     if(tj&&tj.hourly)tj.hourly.time.forEach((s,i)=>tm.set(s,tj.hourly.sea_level_height_msl[i]));
-    if(m&&m.hourly)m.hourly.time.forEach((s,i)=>{wm.set(s,m.hourly.wave_height[i]);sm.set(s,[m.hourly.swell_wave_height?.[i]??null,m.hourly.swell_wave_period?.[i]??null])});
+    if(m&&m.hourly)m.hourly.time.forEach((s,i)=>{wm.set(s,m.hourly.wave_height[i]);sm.set(s,[m.hourly.swell_wave_height?.[i]??null,m.hourly.swell_wave_period?.[i]??m.hourly.swell_wave_peak_period?.[i]??null])});
     const ok=H.time.map((_,i)=>H.temperature_2m[i]!=null&&H.wind_speed_10m[i]!=null);
     const pick=a=>a.filter((_,i)=>ok[i]);
     data={t:pick(H.time).map(s=>new Date(s)),sp:pick(H.wind_speed_10m),gu:pick(H.wind_gusts_10m.map((g,i)=>g??H.wind_speed_10m[i])),di:pick(H.wind_direction_10m),te:pick(H.temperature_2m),pr:pick(H.precipitation_probability),rn:pick(H.precipitation),wc:pick(H.weather_code),dy:pick(H.is_day),pm:pick(H.pressure_msl||[]),wv:pick(H.time.map(s=>wm.get(s)??null)),sw:pick(H.time.map(s=>sm.get(s)?.[0]??null)),swp:pick(H.time.map(s=>sm.get(s)?.[1]??null)),sl:pick(H.time.map(s=>tm.get(s)??null)),fd:pick(H.time.map((_,i)=>H.apparent_temperature&&H.apparent_temperature[i]!=null?H.apparent_temperature[i]-H.temperature_2m[i]:null)),cur:null,fc:f.current||null};
@@ -736,7 +736,7 @@ function renderNow(){
 // "Wind and Sea": one sideways-sliding graph, hour by hour (user sketch, 23 Dec). Top to bottom: sky symbols,
 // moon, wind arrows (speed, g = gust), tide, swell; then hours, day names and the wave and swell numbers.
 // Night is grey, day is white; an orange line with a sun symbol marks each sunrise and sunset.
-const SEA={cw:28,lw:48,sky:14,moon:43,w0:74,w1:114,tide:210,ta:46,base:318,hr:331,day:346,wave:365,swell:384,h:391};
+const SEA={cw:28,lw:48,sky:14,moon:43,w0:74,w1:114,tide:210,ta:46,base:318,hr:331,day:346,wave:365,swell:384,per:403,h:410};
 const SWC='light-dark(#0b7a78,#4fd6cf)',SUNC='light-dark(#d9730d,#ffa94d)';
 // sunrise and sunset for the day that holds t (a time on the viewed place's clock); null inside the polar circles
 function sunTimes(t){
@@ -787,7 +787,7 @@ function drawSea(box,i0,i1){
     if(h%3===0)o+=WX[k].replace('<svg ',`<svg x="${x(i)-12}" y="${G.sky-12}" width="24" height="24" `).replace('</svg>',`<title>${WXN[k]}</title></svg>`);
     o+=txt(x(i),G.hr,hm(d),{s:10.5});
     if(WV[i]!=null)o+=txt(x(i),G.wave,WV[i].toFixed(1),{s:12,c:'var(--ink)'});
-    if(SW[i]!=null)o+=txt(x(i),G.swell,SW[i].toFixed(1),{s:12,w:600,c:SWC})});
+    if(SW[i]!=null)o+=txt(x(i),G.swell,SW[i].toFixed(1),{s:12,w:600,c:SWC})+txt(x(i),G.per,PE[i]!=null?Math.round(PE[i])+'s':'–',{s:12,w:600,c:SWC})});
   // swell
   const sv=SW.filter(v=>v!=null),smax=Math.max(2,...sv)*1.02,sy=v=>G.base-v/smax*46,tag=[];
   for(const q of runs(SW)){const c=curve(q.map(i=>[x(i),sy(SW[i])]));mid+=`<path d="${c}L${x(q.at(-1))},${G.base}L${x(q[0])},${G.base}Z" fill="#17a6a2" opacity=".38"/><path d="${c}" fill="none" style="stroke:${SWC}" stroke-width="2"/>`}
@@ -806,14 +806,14 @@ function drawSea(box,i0,i1){
     o+=`<g transform="translate(${x(i)},${y.toFixed(1)}) rotate(${DI[i]+180})"><title>${hm(T[i])}: ${dname(DI[i])} ${Math.round(cv(v))} ${U()}, gusts ${Math.round(cv(GU[i]))}</title><path d="M0,-9 L6,7 L0,3.5 L-6,7Z" fill="${GU[i]*1.852>35?'#e5243b':col(v)}" stroke="var(--ink)" stroke-width="1.1" stroke-linejoin="round"/></g>`+
       txt(x(i),y+21,Math.round(cv(v)),{s:12,w:700,c:'var(--ink)',halo:1})+txt(x(i),y+31,'g'+Math.round(cv(GU[i])),{s:10,w:600,halo:1})});
   // biggest swell of each day: dot, height and period, in the clearest spot beside the tide labels
-  for(const ix of D.values()){const c=ix.filter(i=>SW[i]!=null);if(!c.length)continue;const i=c.reduce((a,b)=>SW[b]>SW[a]?b:a),lab=`${SW[i].toFixed(1)} m${PE[i]!=null?` · ${Math.round(PE[i])} s`:''}`,hw=lab.length*3.1+2,py=sy(SW[i]);
+  for(const ix of D.values()){const c=ix.filter(i=>SW[i]!=null);if(!c.length)continue;const i=c.reduce((a,b)=>SW[b]>SW[a]?b:a),lab=`${SW[i].toFixed(1)} m${PE[i]!=null?` · ${Math.round(PE[i])} sec`:''}`,hw=lab.length*3.1+2,py=sy(SW[i]);
     let b=null;for(const dy of [-8,17,24])for(const dx of [0,-hw-7,hw+7,-2*hw-10,2*hw+10]){const cx=Math.max(hw,Math.min(W-hw,x(i)+dx)),cy=py+dy;if(cy>G.base-4)continue;
       const cost=Math.abs(cx-x(i))/60+(dy>0?.4:0)+(tag.some(t=>cx-hw<t[2]&&cx+hw>t[0]&&cy-10<t[3]&&cy+3>t[1])?9:0);if(!b||cost<b[0])b=[cost,cx,cy]}
     o+=`<circle cx="${x(i)}" cy="${py.toFixed(1)}" r="4" style="fill:${SWC}" stroke="var(--panel)" stroke-width="1.5"/>`+(b?txt(b[1],b[2],lab,{s:11.5,w:700,c:SWC,halo:1}):'')}
   const nx=xt(cityNow());if(nx>0&&nx<W)o+=`<line x1="${nx.toFixed(1)}" x2="${nx.toFixed(1)}" y1="${G.moon+13}" y2="${G.base}" stroke="#ff5c8a" stroke-width="2"/>`+txt(nx+4,G.moon+22,'Now',{a:'start',s:11,w:700,c:'#e0356a',halo:1});
   bg+=`<line x1="0" x2="${W}" y1="${G.base}" y2="${G.base}" stroke="var(--mut)"/>`;
   const l=(y,a,b,c)=>txt(0,y,a,{a:'start',s:11,w:600,c})+(b?txt(0,y+11,b,{a:'start',s:10}):'');
-  const side=l(G.sky+4,'Sky')+l(G.moon+4,'Moon')+l(92,'Wind',U(),'var(--ink)')+txt(0,115,'g = gust',{a:'start',s:10})+l(G.tide-2,'Tide','','light-dark(#1d6fb8,#8cc4f5)')+l(G.base-14,'Swell','',SWC)+l(G.wave,'Waves m','','var(--ink)')+l(G.swell,'Swell m','',SWC);
+  const side=l(G.sky+4,'Sky')+l(G.moon+4,'Moon')+l(92,'Wind',U(),'var(--ink)')+txt(0,115,'g = gust',{a:'start',s:10})+l(G.tide-2,'Tide','','light-dark(#1d6fb8,#8cc4f5)')+l(G.base-14,'Swell','',SWC)+l(G.wave,'Waves m','','var(--ink)')+l(G.swell,'Swell m','',SWC)+l(G.per,'Gap sec','',SWC);
   const sc=box.querySelector('.seaS');
   box.querySelector('.seaL').innerHTML=`<svg width="${G.lw}" height="${G.h}" aria-hidden="true">${side}</svg>`;
   sc.innerHTML=`<svg width="${W}" height="${G.h}" role="img" aria-label="Sky, moon, wind, tide and swell for every hour">${bg}${mid}${o}</svg>`;
