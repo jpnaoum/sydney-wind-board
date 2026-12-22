@@ -311,7 +311,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
       <h2>Temp, rain and wind, next <span id="nLong">16</span> days</h2>
       <div class="legend" style="margin:0 0 6px"><span><i style="background:#e8590c;height:4px"></i> High temperature (°C)</span><span><i style="background:#2f7fd6;height:4px"></i> Chance of rain (%)</span><span><b style="color:var(--ink)">➤</b> Wind, g = gust (<span id="uLong">km/h</span>)</span><span id="kLong"></span></div>
       <div class="fig" style="min-height:404px"><svg id="sLong" role="img" aria-label="Daytime high temperature, chance of rain, wind and gusts, 16 days"></svg></div>
-      <details class="how"><summary>How to read this graph</summary><p class="note">Each grey stripe is one day: sky, then moon, then the top temperature. The blue numbers are the day's highest chance of rain. The arrows are the day's strongest wind: higher means stronger, and they point where the wind blows to. The number underneath is the speed, then g for the strongest gust. Arrows turn red when gusts are over 35 km/h. Near Sydney, a red plane marks days when landings over Newtown are likely, with about how many hours (3h = 3 hours) between 6am and 11pm; a dash means none expected. It is worked out from the wind forecast at the airport, so it is a guess. After about a week the forecast is a rough guide only.</p></details>
+      <details class="how"><summary>How to read this graph</summary><p class="note">Each grey stripe is one day, with Saturday and Sunday darker: sky, then moon, then the top temperature. The blue numbers are the day's highest chance of rain. The arrows are the day's strongest wind: higher means stronger, and they point where the wind blows to. The number underneath is the speed, then g for the strongest gust. Arrows turn red when gusts are over 35 km/h. Near Sydney, a red plane marks days when landings over Newtown are likely, with about how many hours (3h = 3 hours) between 6am and 11pm; a dash means none expected. It is worked out from the wind forecast at the airport, so it is a guess. After about a week the forecast is a rough guide only.</p></details>
     </div>
     <div class="days" id="dLong"></div>
     <details class="how" style="margin:8px 2px 20px"><summary>About these days</summary><p class="note">Faded days are further out, where forecasts are less reliable: slightly faded from day 9, more faded from day 11.</p>
@@ -855,7 +855,8 @@ function drawLong(){
   const x=i=>(i+.5)*cw,y=v=>t1-(v-lo)/span*(t1-t0),yr=v=>r1-v/100*(r1-r0);
   const txt=(px,py,v,c,o='')=>`<text x="${px.toFixed(1)}" y="${py.toFixed(1)}" text-anchor="middle" font-size="${fs}" style="fill:${c}" ${o}>${v}</text>`;
   const rp=days.map((d,i)=>[x(i),yr(d.pr)]),tp=days.map((d,i)=>[x(i),y(d.hi)]),pts=a=>a.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ');
-  const shade=i=>i%2?'light-dark(#e9ecef,#1a3c61)':'light-dark(#f6f7f8,#13355a)';
+  // Saturday and Sunday are darker so weekends stand out; weekdays alternate two very pale greys
+  const shade=i=>{const w=days[i].d.getDay();return w===6?'light-dark(#d9dfe5,#081e38)':w===0?'light-dark(#d0d7de,#06182e)':i%2?'light-dark(#eff1f3,#1d426b)':'light-dark(#f8f9fa,#173a61)'};
   // number goes under the dot where the line climbs steeply away from it, so the line never crosses the number
   const climb=(i,j)=>tp[j]?(tp[i][1]-tp[j][1])/cw:0,under=i=>Math.max(climb(i,i-1),climb(i,i+1))>.9&&Math.min(climb(i,i-1),climb(i,i+1))>-.9;
   const wh=Math.max(16,...days.map(d=>d.ws)),yw=v=>w1-v/wh*(w1-w0),wp=days.map((d,i)=>[x(i),yw(d.ws)]);
