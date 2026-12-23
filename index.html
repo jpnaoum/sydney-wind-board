@@ -179,7 +179,7 @@ a.wc{text-decoration:none}.wc svg{width:22px;height:22px;margin:0}.wc.r{backgrou
 .hero .ht{min-width:0}
 .hero .tnow{display:flex;align-items:center;gap:6px}.hero .wxbig{line-height:0;flex:none}.hero .wxbig svg{width:60px;height:60px}
 .hero .cmp{position:relative;width:116px;height:116px;flex:none}.hero .cmp svg{width:116px;height:116px}
-.hero .rg{display:flex;flex-direction:column;gap:4px;flex:none}.hero .rg span{display:block;min-width:34px;text-align:center;padding:2px 4px;border-radius:7px;font-size:14px;font-weight:800;color:#0a2540;box-shadow:inset 0 0 0 1.5px #111}.hero .rg i{font-style:normal;font-weight:700;font-size:11px;margin-right:1px}
+.hero .rg{display:flex;flex-direction:column;gap:4px;flex:none}.hero .rg span{display:block;min-width:34px;text-align:center;padding:2px 4px;border-radius:7px;font-size:14px;font-weight:800;color:#0a2540;box-shadow:inset 0 0 0 1.5px #111}.hero .rg em{font-style:normal;font-size:12px;line-height:12px;font-weight:700;text-align:center;color:var(--ink);margin-bottom:-1px}.hero .rg i{font-style:normal;font-weight:700;font-size:11px;margin-right:1px}
 .hero strong{display:block;font-size:68px;font-weight:300;line-height:1;letter-spacing:-2px}
 .hero .ht>span{display:block;font-size:15px;margin-top:4px}
 .hero small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
@@ -215,6 +215,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
   .bc .bf{margin-top:1px}.bc .bs{margin-top:3px;line-height:1}.bs svg{height:13px}.bcard{padding:4px 8px 6px}.alerts{margin-bottom:4px;gap:4px}.hero{margin-bottom:4px}
   .bc .bw svg{width:24px;height:24px}.bc .bw.pc svg{width:30px;height:30px;margin:-4px -2px}.bc .bu,.bc .bu svg{width:20px;height:20px}
   .hero strong{font-size:56px;letter-spacing:-1.5px}.hero .wxbig svg{width:48px;height:48px}
+  .hero .rg{gap:2px}.hero .rg span{padding:0 4px;line-height:20px}.hero .rg em{font-size:11px;line-height:11px}
   .hero .ht>span{font-size:14px;margin-top:2px}.hero small{margin-top:0}
   .hero .cmp{margin:0 18px 0 14px}.hero small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hero .badge{left:-24px;top:-4px}.hmoon{right:-20px;top:-2px}
   .hero .cmp,.hero .cmp svg{width:96px;height:96px}.hero .cmp .badge svg{width:28px;height:28px}.hero .cmp .hmoon svg{width:24px;height:24px}
@@ -698,7 +699,7 @@ function heroRange(now){
   const td=(days||[]).find(d=>dkey(d.d)===dkey(cityNow()));if(!td)return '';
   let hi=td.hi,lo=td.lo;if(typeof now==='number'){hi=Math.max(hi,now);lo=Math.min(lo,now)}
   const sq=(v,a,n)=>`<span style="background:${tcol(v)}${v>=32?';color:#fff':''}" title="Today's ${n}"><i>${a}</i>${Math.round(v)}°</span>`;
-  return `<div class="rg" role="img" aria-label="Today's high ${Math.round(hi)}°, low ${Math.round(lo)}°">${sq(hi,'↑','high')}${sq(lo,'↓','low')}</div>`;
+  return `<div class="rg" role="img" aria-label="Today's high ${Math.round(hi)}°, low ${Math.round(lo)}°"><em>Today</em>${sq(hi,'↑','high')}${sq(lo,'↓','low')}</div>`;
 }
 function renderHero(i){
   const p=planes(i),h=heroTemp(i);
