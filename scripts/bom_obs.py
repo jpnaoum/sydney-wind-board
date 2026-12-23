@@ -23,6 +23,17 @@ for sid in ids:
         g = next((x for x in rows if str(x.get("local_date_time", "")).endswith("05:30am")), None)
         if g:
             out[sid]["at0530"] = {k: g.get(k) for k in ("local_date_time", "aifstime_utc", "air_temp", "apparent_t")}
+        # what the station really measured so far today (since midnight, station time), for today's high and low.
+        # Left out if readings are missing for more than about a quarter of the hours, as the peak could be lost.
+        today = str(row.get("local_date_time_full") or "")[:8]
+        seen = [x for x in rows if today and str(x.get("local_date_time_full", "")).startswith(today)
+                and x.get("air_temp") is not None]
+        hours = {str(x["local_date_time_full"])[8:10] for x in seen}
+        if seen and len(hours) >= 0.75 * (int(str(row["local_date_time_full"])[8:10]) + 1):
+            feels = [x["apparent_t"] for x in seen if x.get("apparent_t") is not None]
+            top = max(seen, key=lambda x: x["air_temp"])
+            out[sid]["day"] = {"date": today, "max": top["air_temp"], "max_at": top["local_date_time"],
+                               "min": min(x["air_temp"] for x in seen), "feels_max": max(feels) if feels else None}
         # pressure about 3 hours before the latest reading, so the app can show rising/falling
         t0 = row.get("aifstime_utc")
         if t0 and row.get("press_msl") is not None:

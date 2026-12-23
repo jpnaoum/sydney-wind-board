@@ -517,10 +517,14 @@ function makeDays(){
   const m=new Map();
   data.t.forEach((d,i)=>{const k=dkey(d);if(!m.has(k))m.set(k,{d,ix:[]});m.get(k).ix.push(i)});
   days=[...m.values()].filter(x=>x.ix.length>=20).map(({d,ix})=>{
-    const v=a=>ix.map(i=>a==='te'?dayTe(i):data[a][i]).filter(x=>x!=null);
+    const v=a=>ix.map(i=>data[a][i]).filter(x=>x!=null);
     let ux=0,uy=0;ix.forEach(i=>{const r=data.di[i]*Math.PI/180;ux+=Math.sin(r)*data.sp[i];uy+=Math.cos(r)*data.sp[i]});
+    // today: BOM's measured high and low so far, plus the forecast for the hours still to come (never the forecast for hours gone)
+    const ms=data.meas&&data.meas.k===dkey(d)?data.meas:null,tix=ms?ix.filter(i=>data.t[i]>ms.t):ix,tv=tix.map(dayTe).filter(x=>x!=null);
+    const fv=data.fd?tix.filter(i=>dayTe(i)!=null&&data.fd[i]!=null).map(i=>dayTe(i)+data.fd[i]):[];
+    if(ms){tv.push(ms.hi,ms.lo);if(ms.feels!=null)fv.push(ms.feels)}
     const day=ix.filter(i=>{const h=data.t[i].getHours();return h>=9&&h<=18});
-    return {d,ix,hi:Math.max(...v('te')),lo:Math.min(...v('te')),ws:Math.max(...v('sp')),wg:Math.max(...v('gu')),
+    return {d,ix,hi:Math.max(...tv),lo:Math.min(...tv),fl:fv.length?Math.max(...fv):null,ws:Math.max(...v('sp')),wg:Math.max(...v('gu')),
       dir:(Math.atan2(ux,uy)*180/Math.PI+360)%360,pr:Math.max(0,...v('pr')),rn:v('rn').reduce((a,b)=>a+b,0),
       aft:day.length?Math.max(...day.map(i=>data.sp[i])):0};
   });
@@ -587,6 +591,9 @@ async function loadObs(id){
     const g=o.at0530;data.gym=null;
     if(g&&g.air_temp!=null&&g.aifstime_utc){const v=g.aifstime_utc,gt=new Date(Date.UTC(+v.slice(0,4),+v.slice(4,6)-1,+v.slice(6,8),+v.slice(8,10),+v.slice(10,12)));
       if(gt.toDateString()===new Date().toDateString())data.gym={temp:g.air_temp,feels:g.apparent_t,name:o.name}}
+    // what BOM really measured so far today, for today's high and low
+    const y=o.day,now=cityNow(),p2=x=>String(x).padStart(2,'0');data.meas=null;
+    if(y&&y.max!=null&&y.min!=null&&y.date===`${now.getFullYear()}${p2(now.getMonth()+1)}${p2(now.getDate())}`)data.meas={k:dkey(now),t:at+tzShift,hi:y.max,lo:y.min,feels:y.feels_max};
     nudge(new Date(at+tzShift),o.air_temp);
   }catch(e){if(data!==mine)return;if(!data.obsErr)data.obsErr='down'}
   render();
@@ -596,7 +603,7 @@ async function loadObs(id){
 // and hourly temperatures agree with the big BOM number.
 function nudge(t,obs){
   if(!data.te0)data.te0=data.te.slice();data.te=data.te0.slice();
-  const v=at(t);if(!v||v.te==null)return;
+  const v=at(t);if(!v||v.te==null){makeDays();return}
   const off=Math.max(-6,Math.min(6,obs-v.te));data.off=off;
   data.te=data.te0.map((x,i)=>{if(x==null)return x;const h=(data.t[i]-t)/3600e3;const w=h<=3?1:h>=12?0:(12-h)/9;return x+off*w});
   data.nt=+t-36e5;makeDays();
@@ -658,8 +665,8 @@ function bring(){
   const d1=new Date(now),d2=new Date(now);d1.setHours(7,0,0,0);d2.setHours(17,0,0,0);
   if(d2<=now){d1.setDate(d1.getDate()+1);d2.setDate(d2.getDate()+1)}else if(d1<now)d1.setTime(now.getTime()-H+1);
   const td=(days||[]).find(d=>dkey(d.d)===dkey(d2));
-  if(td){const u=rainPeak(d1,d2),fv=data.fd?td.ix.filter(i=>data.te[i]!=null&&data.fd[i]!=null).map(i=>dayTe(i)+data.fd[i]):[];
-    out.push(card('day','Day',d2,'',Math.round(td.hi),dayWx(td.ix),u?u.pk:0,fv.length?fr(Math.max(...fv)):null))}
+  if(td){const u=rainPeak(d1,d2);
+    out.push(card('day','Day',d2,'',Math.round(td.hi),dayWx(td.ix),u?u.pk:0,fr(td.fl)))}
   // Evening: 11 pm temperature and sky, umbrella 5 to 11 pm
   const e1=new Date(now),e2=new Date(now);e1.setHours(17,0,0,0);e2.setHours(23,0,0,0);if(e2<=now){e1.setDate(e1.getDate()+1);e2.setDate(e2.getDate()+1)}
   const ve=at(e2);if(ve){const ue=rainPeak(e1<now?new Date(now.getTime()-H+1):e1,e2);
