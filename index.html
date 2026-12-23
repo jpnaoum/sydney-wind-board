@@ -529,7 +529,18 @@ function retryLater(){
   retryT=setTimeout(retryNow,s*1e3);
 }
 // in the background it waits; the visibility listener below picks it up when the app is opened again
-function retryNow(){if(!fail||busy||document.visibilityState!=='visible')return;clearTimeout(retryT);load()}
+function retryNow(){if(!(fail||stale)||busy||document.visibilityState!=='visible')return;load(!fail)}
+// Coming back to the app after 5 minutes or more gets a fresh forecast. The last real one stays on screen meanwhile.
+// If the update fails it is kept, with its time, for up to 6 hours (same place, model and day only); after that it's
+// "Couldn't load the forecast".
+let got=null,stale=false,lastPos=null; // got = when and where the forecast on screen was loaded
+const hmm=t=>new Date(t).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});
+const samePlace=(L,model)=>!!(data&&got&&got.model===model&&km(L.lat,L.lon,got.lat,got.lon)<5);
+function comeBack(){
+  if(document.visibilityState!=='visible')return;
+  if(fail||stale){retryN=0;retryNow()}
+  else if(!busy&&got&&Date.now()-got.at>5*60e3){warnAt=Date.now();load(true)}
+}
 function failUI(){
   const el=$('fcErr');$('main').classList.toggle('nofc',!!fail);el.hidden=!fail;if(!fail){el.innerHTML='';return}
   if(!el.firstChild){el.innerHTML='<b>Couldn\'t load the forecast</b><p></p><small></small><button type="button">Try now</button>';el.querySelector('button').onclick=()=>{retryN=0;retryNow()}}
@@ -539,21 +550,22 @@ function failUI(){
 }
 setInterval(()=>{if(fail)failUI()},5e3);
 addEventListener('online',()=>{retryN=0;retryNow()});
-document.addEventListener('visibilitychange',()=>{retryN=0;retryNow()});
-async function load(){
+document.addEventListener('visibilitychange',comeBack);addEventListener('pageshow',e=>{if(e.persisted)comeBack()});
+async function load(quiet=false){ // quiet = refreshing the forecast already on screen
   const n=++loadN;clearTimeout(retryT);busy=true;if(fail)failUI();
   let L=LOCS[st.loc]||LOCS[1],gpsMsg='';
   if(L.gps){
-    $('place').textContent='My location';$('status').textContent='Finding your location…';
-    try{const c=await getPos();L={n:'My location',lat:+c.latitude.toFixed(3),lon:+c.longitude.toFixed(3)}}
-    catch(e){L=LOCS[1];gpsMsg='Location not available here (permission denied or unsupported), showing Sydney Harbour. '}
+    $('place').textContent='My location';$('status').textContent=quiet?'Updating forecast…':'Finding your location…';
+    try{const c=await getPos();lastPos={n:'My location',lat:+c.latitude.toFixed(3),lon:+c.longitude.toFixed(3)};L={...lastPos}}
+    // no answer this time: stay where we last were, rather than jump to Sydney
+    catch(e){if(lastPos)L={...lastPos};else{L=LOCS[1];gpsMsg='Location not available here (permission denied or unsupported), showing Sydney Harbour. '}}
     if(n!==loadN)return;
   }
   curLat=L.lat;curLon=L.lon;setTimeout(radar,0);windy(L.lat,L.lon);const au=inAU(L.lat,L.lon),ns=nearest(L.lat,L.lon);L.st=au&&ns.d<60?ns.id:null;
   if(L.gps!==true&&L.n==='My location')L.n=au?'My location':`My location (${L.lat.toFixed(2)}, ${L.lon.toFixed(2)})`;
   $('synPanel').hidden=!au;$('outPanel').hidden=!au;
   const model=au?st.model:'best_match';nearSyd=au&&km(L.lat,L.lon,-33.897,151.179)<60;if(!au)gpsMsg+='Outside Australia: using the best local forecast model worldwide. ';
-  $('place').textContent=L.n;$('status').textContent=gpsMsg+'Loading forecast…';
+  $('place').textContent=L.n;$('status').textContent=gpsMsg+(quiet?'Updating forecast…':'Loading forecast…');
   const q=`latitude=${L.lat}&longitude=${L.lon}&timezone=auto`;
   try{
     const [f,ap,m]=await Promise.all([
@@ -571,12 +583,19 @@ async function load(){
     const ok=H.time.map((_,i)=>H.temperature_2m[i]!=null&&H.wind_speed_10m[i]!=null);
     if(ok.filter(Boolean).length<24)throw new Error('the forecast service sent an empty forecast');
     const pick=a=>a.filter((_,i)=>ok[i]);
+    const cur=samePlace(L,model)?data.cur:null; // keep BOM's last reading up until the new one is in
     data={t:pick(H.time).map(s=>new Date(s)),sp:pick(H.wind_speed_10m),gu:pick(H.wind_gusts_10m.map((g,i)=>g??H.wind_speed_10m[i])),di:pick(H.wind_direction_10m),te:pick(H.temperature_2m),pr:pick(H.precipitation_probability),rn:pick(H.precipitation),wc:pick(H.weather_code),dy:pick(H.is_day),pm:pick(H.pressure_msl||[]),wv:pick(H.time.map(s=>wm.get(s)??null)),sw:pick(H.time.map(s=>sm.get(s)?.[0]??null)),swp:pick(H.time.map(s=>sm.get(s)?.[1]??null)),sl:pick(H.time.map(s=>tm.get(s)??null)),fd:pick(H.time.map((_,i)=>H.apparent_temperature&&H.apparent_temperature[i]!=null?H.apparent_temperature[i]-H.temperature_2m[i]:null)),cur:null,fc:f.current||null};
     data.ap=new Map();if(ap&&ap.hourly)ap.hourly.time.forEach((t,i)=>data.ap.set(new Date(t).getTime(),[ap.hourly.wind_direction_10m[i],ap.hourly.wind_speed_10m[i]]));
-    fail=null;busy=false;retryN=0;
+    data.cur=cur;got={at:Date.now(),lat:L.lat,lon:L.lon,model,day:dkey(cityNow())};fail=null;stale=false;busy=false;retryN=0;
     $('status').innerHTML=esc(gpsMsg)+(L.st?`Nearest BOM station: <b>${esc(ns.n)}</b> (${Math.round(ns.d)} km). `:'No BOM station nearby; using forecast temperature. ')+'Forecast updated '+new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});
   }catch(e){
     if(n!==loadN)return;
+    if(samePlace(L,model)&&Date.now()-got.at<6*36e5&&got.day===dkey(cityNow())){
+      stale=true;busy=false;retryLater();data.fc=null; // its "now" temperature has passed; the hourly forecast still holds
+      $('status').innerHTML=`<b>Couldn't update just now.</b> Showing the forecast from ${hmm(got.at)}.`;
+      render();if(L.st)loadObs(L.st);warnAt=Date.now();loadWarns();return;
+    }
+    stale=false;
     const key=L.lat+','+L.lon;tzShift=0;data=null;days=[];busy=false;
     fail={why:why(e),key,st:L.st,cur:fail&&fail.key===key?fail.cur:null};retryLater();
     $('status').innerHTML='<b>Couldn\'t load the forecast.</b> '+esc(gpsMsg);
@@ -608,7 +627,7 @@ async function loadObs(id){
     const y=o.day,now=cityNow(),p2=x=>String(x).padStart(2,'0');data.meas=null;
     if(y&&y.max!=null&&y.min!=null&&y.date===`${now.getFullYear()}${p2(now.getMonth()+1)}${p2(now.getDate())}`)data.meas={k:dkey(now),t:at+tzShift,hi:y.max,lo:y.min,feels:y.feels_max};
     nudge(new Date(at+tzShift),o.air_temp);
-  }catch(e){if(!same())return;if(!mine.obsErr)mine.obsErr='down';if(!data)mine.cur=null}
+  }catch(e){if(!same())return;if(!mine.obsErr)mine.obsErr='down';mine.cur=null}
   render();
 }
 // The forecast model can be a few degrees off BOM's real reading. Shift the forecast for the next
