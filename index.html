@@ -37,9 +37,11 @@ select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;bor
 #cityRes{display:flex;flex-wrap:wrap;gap:8px;width:100%}#cityRes button{min-height:36px;font-size:15px}#cityMsg{font-size:14px;opacity:.85}
 button[aria-pressed=true]{background:#8fd3ff;color:#0a2540;border-color:#8fd3ff;font-weight:600}
 :focus-visible{outline:3px solid var(--pink);outline-offset:2px}
-nav.tabs{display:flex;gap:4px;margin-top:22px;overflow-x:auto}
-nav.tabs a{flex:none;text-decoration:none;color:#8fb4d6;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:600;min-height:44px}
-nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+/* Tabs stay at the top while scrolling: they sit outside the header so sticky lasts the whole page; z-index clears the Leaflet map (1000) */
+nav.tabs{position:sticky;top:0;z-index:1100;background:var(--head);padding:12px max(4vw,14px) 10px;box-shadow:0 2px 6px rgb(0 0 0/.25)}
+nav.tabs .wrap{display:flex;gap:8px}
+nav.tabs a{display:flex;align-items:center;justify-content:center;flex:0 1 220px;text-decoration:none;color:#eaf4ff;background:#1b456f;padding:0 14px;border-radius:10px;font-size:18px;font-weight:700;line-height:1.2;min-height:44px;white-space:nowrap}
+nav.tabs a[aria-current=page]{background:#8fd3ff;color:#0a2540}
 @media (max-width:640px){
   header.band{padding:10px 12px 0}
   .top{gap:6px;align-items:stretch;flex-direction:column;flex-wrap:nowrap}
@@ -51,8 +53,8 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
   .ctl select,.ctl button{min-height:34px;padding:0 8px;border-radius:8px}
   .ctl button{font-size:14px}
   #loc{flex:1 1 0;min-width:0}#model{flex:0 1 auto;min-width:0;max-width:30%}
-  nav.tabs{margin-top:8px}
-  nav.tabs a{padding:8px 12px;min-height:36px;font-size:15px}
+  nav.tabs{padding:6px 12px 5px}nav.tabs .wrap{gap:6px}
+  nav.tabs a{flex:1 1 0;padding:0 8px;min-height:36px;font-size:17px}
 }
 .now{display:grid;grid-template-columns:repeat(var(--nc,4),minmax(0,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px;border:1px solid var(--line)}
 .now div{background:var(--panel);padding:6px 10px 7px}
@@ -209,8 +211,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
 @media (max-width:640px){
   header h1{display:none}
   .sub{margin-top:0}
-  nav.tabs{margin-top:6px}nav.tabs a{padding:5px 12px;min-height:30px}
-  main.band{padding-top:8px}
+  main.band{padding-top:5px}
   .alerts{margin-bottom:6px;gap:6px}
   .bcard{padding:6px 8px 8px}
   .wc{flex-direction:row;gap:5px;padding:3px 8px;font-size:12px;min-height:30px}.wc svg{width:18px;height:18px}
@@ -256,11 +257,11 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <button type="submit">Search</button><button type="button" id="cityX">Cancel</button>
     <span id="cityMsg"></span><div id="cityRes"></div>
   </form>
-  <nav class="tabs" aria-label="Views">
-    <a href="#today" data-v="today">Today</a>
-    <a href="#weeks" data-v="weeks">Next few weeks</a>
-  </nav>
 </div></header>
+<nav class="tabs" aria-label="Views"><div class="wrap">
+  <a href="#today" data-v="today">Today</a>
+  <a href="#weeks" data-v="weeks">Next few weeks</a>
+</div></nav>
 
 <main class="band" id="main"><div class="wrap">
   <div id="fcErr" class="fcerr" role="status" hidden></div>
@@ -1270,6 +1271,7 @@ function route(){
   render();
 }
 window.addEventListener('hashchange',route);
+document.querySelectorAll('nav.tabs a').forEach(a=>a.addEventListener('click',()=>scrollTo(0,0))); // tabs can be tapped from far down the page
 
 // Windy's free official embed (logo and visuals must stay unmodified; personal, non-commercial use).
 function windy(lat,lon){
