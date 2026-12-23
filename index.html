@@ -1045,6 +1045,7 @@ const WIC=c=>({
  south:`<path d="M5.5 21.5V4M2 7.5 5.5 4 9 7.5"/><path d="M11 8h6.5a2.5 2.5 0 1 0-2.5-2.5M11 12.5h9a2.5 2.5 0 1 1-2.5 2.5M11 17h4.5"/>`,
  hail:`<path d="M7 14a5 5 0 1 1 1.6-9.7A6 6 0 0 1 20 8a4 4 0 0 1-1 7.9"/><circle cx="8" cy="18.5" r="1.6"/><circle cx="13" cy="20" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/>`,
  ban:`<path d="M12 21c3 0 5.5-2 5.5-5.4 0-3-2.3-4.6-3-7-.8 1.6-1.6 2.4-2.7 2.7C11.6 9 11.6 7 10.4 5 10 8 7 9.9 7 14.6 7 18.5 9 21 12 21z"/><circle cx="12" cy="13" r="10"/><path d="M5 6l14 14"/>`,
+ bldg:`<path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M12 19c1.7 0 3-1.1 3-2.9 0-1.6-1.2-2.5-1.7-3.7-.4.9-.9 1.3-1.5 1.5-.2-1-.2-2-.9-3-.3 1.7-1.9 2.8-1.9 5.3 0 1.7 1.3 2.8 3 2.8z"/>`,
  quake:`<path d="M2 12h4l2-5 3 11 3-14 2 8h6"/>`}[c]);
 // keep the warnings fresh: every 5 minutes while the app is open, and straight away when it comes back to the front
 let warnAt=0;
@@ -1174,7 +1175,7 @@ function southChange(reg,bom){
 // under "My Locations" on that phone; VicEmergency when the fires come from there (Melbourne)
 const fireLink=items=>/VicEmergency/.test(items.map(w=>w[4]).join(' '))?'https://emergency.vic.gov.au/respond/':'https://www.rfs.nsw.gov.au/fire-information/fires-near-me';
 // one row of symbols with a word, one per kind of warning (red = serious); tap one to see what it is
-const WTYPE={heat:'Heat',storm:'Storm',hail:'Hail',rain:'Rain',flood:'Flood',fire:'Fire',ban:'Fire ban',wave:'Tsunami',quake:'Quake',wind:'Wind',south:'Southerly'};
+const WTYPE={heat:'Heat',storm:'Storm',hail:'Hail',rain:'Rain',flood:'Flood',fire:'Fire',bldg:'Building fire',ban:'Fire ban',wave:'Tsunami',quake:'Quake',wind:'Wind',south:'Southerly'};
 let wOpen=null;
 function renderWarns(){
   const all=warnList(),el=$('warns');
@@ -1186,6 +1187,9 @@ function renderWarns(){
   for(const w of all){
     let ty=w[1];
     if(ty==='fire'&&/fire ban|fire danger/i.test(w[2]))ty='ban';
+    // house and building fires get their own symbol, so the Fire one means bush and grass fires (user, 23 Dec).
+    // Both feeds name the type: NSW RFS "Structure Fire", VicEmergency "Building Fire" / "Structure Fire"
+    else if(ty==='fire'&&/^(structure|building|house) fire/i.test(w[2]))ty='bldg';
     if(ty==='warn')ty=/flood/i.test(w[2]+w[3])?'flood':'rain';
     add(ty,w);
     if(ty==='storm'&&/hail/i.test(w[3]))add('hail',w);
@@ -1196,7 +1200,7 @@ function renderWarns(){
   const det=wOpen?chips.get(wOpen).items.map(([red,,t,,src,href])=>{const tag=href?'a':'span';
     return `<${tag} class="wd${red?' r':''}"${href?` href="${esc(href)}" target="_blank" rel="noopener"`:''}>${esc(t)}${src?` <small>${esc(src.split(' · ')[0])}${href?' ›':''}</small>`:''}</${tag}>`}).join(''):'';
   el.innerHTML=keys.length?`<div class="bcard wcd"><div class="wrow"><h2>Warnings</h2>${keys.map(ty=>{const c=chips.get(ty),cls=`wc ${c.red?'r':'a'}${c.fl?' fl':''}${wOpen===ty?' on':''}`,inner=`${icon(ty)}<span>${esc(c.lab||WTYPE[ty])}</span>`;
-    return ty==='fire'?`<a class="${cls}" href="${esc(fireLink(c.items))}" target="_blank" rel="noopener">${inner}</a>`
+    return ty==='fire'||ty==='bldg'?`<a class="${cls}" href="${esc(fireLink(c.items))}" target="_blank" rel="noopener">${inner}</a>`
       :`<button type="button" class="${cls}" data-t="${ty}" aria-expanded="${wOpen===ty}">${inner}</button>`}).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}</div>`:'';
   el.querySelectorAll('button.wc').forEach(b=>b.onclick=()=>{if(b.dataset.t==='south')return;wOpen=wOpen===b.dataset.t?null:b.dataset.t;render()});
   const w={length:keys.length};
