@@ -1183,7 +1183,8 @@ function renderWarns(){
   for(const a of [...$('alerts').querySelectorAll(':scope>.al.rain,:scope>.al.warn')]){
     all.push([false,a.classList.contains('rain')?'rain':'wind',a.querySelector('b').textContent,a.querySelector('span')?.textContent||'','',null]);a.remove()}
   const chips=new Map(); // type -> {red, items}
-  const add=(ty,w)=>{const c=chips.get(ty)||{red:false,items:[]};c.red||=w[0];c.fl||=!!w[6]||ty==='wave';if(w[7])c.lab=w[7];c.items.push(w);chips.set(ty,c)};
+  // building fires never flash (user, 23 Dec): only bush and grass fires do
+  const add=(ty,w)=>{const c=chips.get(ty)||{red:false,items:[]};c.red||=w[0];c.fl||=(ty!=='bldg'&&!!w[6])||ty==='wave';if(w[7])c.lab=w[7];c.items.push(w);chips.set(ty,c)};
   for(const w of all){
     let ty=w[1];
     if(ty==='fire'&&/fire ban|fire danger/i.test(w[2]))ty='ban';
