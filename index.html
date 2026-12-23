@@ -179,7 +179,7 @@ a.wc{text-decoration:none}.wc svg{width:22px;height:22px;margin:0}.wc.r{backgrou
 .hero .ht{min-width:0}
 .hero .tnow{display:flex;align-items:center;gap:6px}.hero .wxbig{line-height:0;flex:none}.hero .wxbig svg{width:60px;height:60px}
 .hero .cmp{position:relative;width:116px;height:116px;flex:none}.hero .cmp svg{width:116px;height:116px}
-.hero .rg{display:flex;flex-direction:column;gap:4px;flex:none}.hero .rg span{display:block;min-width:34px;text-align:center;padding:2px 4px;border-radius:7px;font-size:14px;font-weight:800;color:#0a2540;box-shadow:inset 0 0 0 1.5px #111}.hero .rg i{font-style:normal;font-weight:700;font-size:11px;margin-right:1px}
+.hero .rg{display:flex;flex-direction:column;gap:4px;flex:none}.hero .rg span{display:block;min-width:34px;text-align:center;padding:2px 4px;border-radius:7px;font-size:14px;font-weight:800;color:#0a2540;box-shadow:inset 0 0 0 1.5px #111}.hero .rg em{font-style:normal;font-size:12px;line-height:12px;font-weight:700;text-align:center;color:var(--ink);margin-bottom:-1px}.hero .rg i{font-style:normal;font-weight:700;font-size:11px;margin-right:1px}
 .hero strong{display:block;font-size:68px;font-weight:300;line-height:1;letter-spacing:-2px}
 .hero .ht>span{display:block;font-size:15px;margin-top:4px}
 .hero small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
@@ -215,6 +215,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
   .bc .bf{margin-top:1px}.bc .bs{margin-top:3px;line-height:1}.bs svg{height:13px}.bcard{padding:4px 8px 6px}.alerts{margin-bottom:4px;gap:4px}.hero{margin-bottom:4px}
   .bc .bw svg{width:24px;height:24px}.bc .bw.pc svg{width:30px;height:30px;margin:-4px -2px}.bc .bu,.bc .bu svg{width:20px;height:20px}
   .hero strong{font-size:56px;letter-spacing:-1.5px}.hero .wxbig svg{width:48px;height:48px}
+  .hero .rg{gap:2px}.hero .rg span{padding:0 4px;line-height:20px}.hero .rg em{font-size:11px;line-height:11px}
   .hero .ht>span{font-size:14px;margin-top:2px}.hero small{margin-top:0}
   .hero .cmp{margin:0 18px 0 14px}.hero small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hero .badge{left:-24px;top:-4px}.hmoon{right:-20px;top:-2px}
   .hero .cmp,.hero .cmp svg{width:96px;height:96px}.hero .cmp .badge svg{width:28px;height:28px}.hero .cmp .hmoon svg{width:24px;height:24px}
@@ -516,7 +517,7 @@ function makeDays(){
   const m=new Map();
   data.t.forEach((d,i)=>{const k=dkey(d);if(!m.has(k))m.set(k,{d,ix:[]});m.get(k).ix.push(i)});
   days=[...m.values()].filter(x=>x.ix.length>=20).map(({d,ix})=>{
-    const v=a=>ix.map(i=>data[a][i]).filter(x=>x!=null);
+    const v=a=>ix.map(i=>a==='te'?dayTe(i):data[a][i]).filter(x=>x!=null);
     let ux=0,uy=0;ix.forEach(i=>{const r=data.di[i]*Math.PI/180;ux+=Math.sin(r)*data.sp[i];uy+=Math.cos(r)*data.sp[i]});
     const day=ix.filter(i=>{const h=data.t[i].getHours();return h>=9&&h<=18});
     return {d,ix,hi:Math.max(...v('te')),lo:Math.min(...v('te')),ws:Math.max(...v('sp')),wg:Math.max(...v('gu')),
@@ -525,12 +526,15 @@ function makeDays(){
   });
 }
 
+let loadN=0; // only the newest load may fill the page, so a slow reply for the last city can't land under the new one's name
 async function load(){
+  const n=++loadN;
   let L=LOCS[st.loc]||LOCS[1],gpsMsg='';
   if(L.gps){
     $('place').textContent='My location';$('status').textContent='Finding your location…';
     try{const c=await getPos();L={n:'My location',lat:+c.latitude.toFixed(3),lon:+c.longitude.toFixed(3)}}
     catch(e){L=LOCS[1];gpsMsg='Location not available here (permission denied or unsupported), showing Sydney Harbour. '}
+    if(n!==loadN)return;
   }
   curLat=L.lat;curLon=L.lon;setTimeout(radar,0);windy(L.lat,L.lon);const au=inAU(L.lat,L.lon),ns=nearest(L.lat,L.lon);L.st=au&&ns.d<60?ns.id:null;
   if(L.gps!==true&&L.n==='My location')L.n=au?'My location':`My location (${L.lat.toFixed(2)}, ${L.lon.toFixed(2)})`;
@@ -546,6 +550,7 @@ async function load(){
     ]);
     const tq=nearSyd?'latitude=-33.84&longitude=151.30&timezone=auto':q;
     const tj=await marine(tq,'sea_level_height_msl');
+    if(n!==loadN)return;
     tzShift=((f.utc_offset_seconds||0)/60+new Date().getTimezoneOffset())*60e3;
     const H=f.hourly,wm=new Map(),tm=new Map(),sm=new Map();
     if(tj&&tj.hourly)tj.hourly.time.forEach((s,i)=>tm.set(s,tj.hourly.sea_level_height_msl[i]));
@@ -557,6 +562,7 @@ async function load(){
     sample=false;
     $('status').innerHTML=esc(gpsMsg)+(L.st?`Nearest BOM station: <b>${esc(ns.n)}</b> (${Math.round(ns.d)} km). `:'No BOM station nearby; using forecast temperature. ')+'Forecast updated '+new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});
   }catch(e){
+    if(n!==loadN)return;
     tzShift=0;data=sampleData();sample=true;
     $('status').innerHTML='<span class="flag">Sample data</span> '+esc(gpsMsg)+(L.st?`Nearest BOM station: <b>${esc(ns.n)}</b> (${Math.round(ns.d)} km). `:'')+'Couldn\'t get the forecast, showing sample data. Reason: '+esc(e&&e.message?e.message:String(e))+'. Reopen the app to try again.';
   }
@@ -567,10 +573,12 @@ async function load(){
 async function marine(q,v){for(const d of [16,8]){const j=await fetch(`https://marine-api.open-meteo.com/v1/marine?${q}&forecast_days=${d}&hourly=${v}`).then(r=>r.ok?r.json():null).catch(()=>null);if(j)return j}return null}
 
 async function loadObs(id){
+  const mine=data;
   // BOM's files can't be read straight from a phone browser (no cross-site access),
   // so a GitHub job copies the latest reading of every station here every 10 minutes.
   try{
     const j=await fetch('https://raw.githubusercontent.com/jpnaoum/sydney-wind-board/bom-data/obs.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
+    if(data!==mine)return;
     const o=j.stations[id];if(!o||o.air_temp==null)throw 0;
     const u=o.aifstime_utc,at=Date.UTC(+u.slice(0,4),+u.slice(4,6)-1,+u.slice(6,8),+u.slice(8,10),+u.slice(10,12));
     if(Date.now()-at>3*3600e3){data.obsErr='old';throw 0}
@@ -580,7 +588,7 @@ async function loadObs(id){
     if(g&&g.air_temp!=null&&g.aifstime_utc){const v=g.aifstime_utc,gt=new Date(Date.UTC(+v.slice(0,4),+v.slice(4,6)-1,+v.slice(6,8),+v.slice(8,10),+v.slice(10,12)));
       if(gt.toDateString()===new Date().toDateString())data.gym={temp:g.air_temp,feels:g.apparent_t,name:o.name}}
     nudge(new Date(at+tzShift),o.air_temp);
-  }catch(e){if(!data.obsErr)data.obsErr='down'}
+  }catch(e){if(data!==mine)return;if(!data.obsErr)data.obsErr='down'}
   render();
 }
 // The forecast model can be a few degrees off BOM's real reading. Shift the forecast for the next
@@ -591,7 +599,10 @@ function nudge(t,obs){
   const v=at(t);if(!v||v.te==null)return;
   const off=Math.max(-6,Math.min(6,obs-v.te));data.off=off;
   data.te=data.te0.map((x,i)=>{if(x==null)return x;const h=(data.t[i]-t)/3600e3;const w=h<=3?1:h>=12?0:(12-h)/9;return x+off*w});
+  data.nt=+t-36e5;makeDays();
 }
+// temperature for the day's high and low: the corrected forecast (same as hour by hour) from now on, the original for hours already gone
+function dayTe(i){return data.nt&&data.t[i]<data.nt?data.te0[i]:data.te[i]}
 
 function nowIdx(){const n=cityNow().getTime();const i=data.t.findIndex(d=>d.getTime()>n);return i<0?0:Math.max(0,i-1)}
 
@@ -647,7 +658,7 @@ function bring(){
   const d1=new Date(now),d2=new Date(now);d1.setHours(7,0,0,0);d2.setHours(17,0,0,0);
   if(d2<=now){d1.setDate(d1.getDate()+1);d2.setDate(d2.getDate()+1)}else if(d1<now)d1.setTime(now.getTime()-H+1);
   const td=(days||[]).find(d=>dkey(d.d)===dkey(d2));
-  if(td){const u=rainPeak(d1,d2),fv=data.fd?td.ix.filter(i=>data.te[i]!=null&&data.fd[i]!=null).map(i=>data.te[i]+data.fd[i]):[];
+  if(td){const u=rainPeak(d1,d2),fv=data.fd?td.ix.filter(i=>data.te[i]!=null&&data.fd[i]!=null).map(i=>dayTe(i)+data.fd[i]):[];
     out.push(card('day','Day',d2,'',Math.round(td.hi),dayWx(td.ix),u?u.pk:0,fv.length?fr(Math.max(...fv)):null))}
   // Evening: 11 pm temperature and sky, umbrella 5 to 11 pm
   const e1=new Date(now),e2=new Date(now);e1.setHours(17,0,0,0);e2.setHours(23,0,0,0);if(e2<=now){e1.setDate(e1.getDate()+1);e2.setDate(e2.getDate()+1)}
@@ -688,7 +699,7 @@ function heroRange(now){
   const td=(days||[]).find(d=>dkey(d.d)===dkey(cityNow()));if(!td)return '';
   let hi=td.hi,lo=td.lo;if(typeof now==='number'){hi=Math.max(hi,now);lo=Math.min(lo,now)}
   const sq=(v,a,n)=>`<span style="background:${tcol(v)}${v>=32?';color:#fff':''}" title="Today's ${n}"><i>${a}</i>${Math.round(v)}°</span>`;
-  return `<div class="rg" role="img" aria-label="Today's high ${Math.round(hi)}°, low ${Math.round(lo)}°">${sq(hi,'↑','high')}${sq(lo,'↓','low')}</div>`;
+  return `<div class="rg" role="img" aria-label="Today's high ${Math.round(hi)}°, low ${Math.round(lo)}°"><em>Today</em>${sq(hi,'↑','high')}${sq(lo,'↓','low')}</div>`;
 }
 function renderHero(i){
   const p=planes(i),h=heroTemp(i);
