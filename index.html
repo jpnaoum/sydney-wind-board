@@ -74,6 +74,8 @@ nav.tabs a[aria-current=page]{background:#8fd3ff;color:#0a2540}
 .grid th,.grid td{min-width:44px;text-align:center;padding:4px 2px;white-space:nowrap;border-radius:5px}
 .grid th.rh{position:sticky;left:0;background:var(--panel);text-align:left;padding-right:10px;color:var(--mut);font-weight:400;min-width:90px;z-index:1}
 .grid .day{font-weight:700;text-align:left}
+/* the day's name stays in view while sliding through its hours, just right of the row labels */
+.grid .day span{display:inline-block;position:sticky;left:106px}
 .grid tr.hc td{padding:0}.grid tr.hc th.rh{white-space:nowrap}.grid tr.hc svg{display:block;overflow:visible}.grid .gl{color:var(--mut)}
 .w{color:#0a2540;font-weight:700}
 #tToday td.tp{font-weight:900;font-size:17px}
@@ -83,6 +85,7 @@ nav.tabs a[aria-current=page]{background:#8fd3ff;color:#0a2540}
   .grid th,.grid td{min-width:31px;padding:3px 0}
   .grid th.rh{min-width:0;width:40px;max-width:40px;padding-right:2px;font-size:11px;line-height:1.1;white-space:normal}
   .grid .lg{display:none}
+  .grid .day span{left:46px}
   .grid td.dr svg{width:20px;height:20px}
   .grid td.dr small{font-size:10px}
   .grid td.w{font-size:13px}
@@ -939,7 +942,7 @@ function grid(tb,idx,hourly){
   let day='',span=0;const cells=[];
   idx.forEach(i=>{const d=fmtD(data.t[i],{weekday:'long',day:'numeric',month:'short'});if(d!==day){if(span)cells.push([day,span]);day=d;span=0}span++});if(span)cells.push([day,span]);
   const row=(lab,f)=>`<tr><th class="rh" scope="row">${lab}</th>${idx.map(f).join('')}</tr>`;
-  tb.innerHTML=`<tr><th class="rh"></th>${cells.map(([d,s])=>`<th colspan="${s}" class="day">${esc(s>2?d:'')}</th>`).join('')}</tr>`+
+  tb.innerHTML=`<tr><th class="rh"></th>${cells.map(([d,s])=>`<th colspan="${s}" class="day"><span>${esc(s>2?d:'')}</span></th>`).join('')}</tr>`+
     row('Time',i=>`<td>${data.t[i].toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</td>`)+
     row('Sky',i=>{const k=skyOf(i);return k?`<td class="sky sky-${k[0]}" title="${k[1]}">${SKY[k[0]]}<span class="vh">${k[1]}</span></td>`:'<td>–</td>'})+
     (hourly?'':row('Temp °C',i=>`<td class="w tp" style="background:${tcol(data.te[i])}${data.te[i]>=32?';color:#fff':''}">${Math.round(data.te[i])}</td>`))+
@@ -1258,7 +1261,7 @@ function render(){
   failUI();
   if(!data){if(fail){if(view==='today'){$('alerts').innerHTML='';renderWarns();calUI();heroObs()}else moonList()}return}
   const ni=nowIdx(),t0=days[0]?days[0].ix[0]:0,t1=days[0]?days[0].ix.at(-1)+1:24;
-  if(view==='today'){alerts();renderWarns();calUI();renderNow();drawSea($('sToday'),t0,t1);grid($('tToday'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<ni+24),true)}
+  if(view==='today'){alerts();renderWarns();calUI();renderNow();drawSea($('sToday'),t0,t1);grid($('tToday'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<ni+48),true)}
   if(view==='weeks'){const e=Math.min(data.t.length,t0+168);drawLong();weekRows($('dLong'),days.slice(0,16),0);drawSea($('sWeek'),t0,days.at(-1).ix.at(-1)+1);grid($('tWeek'),data.t.map((_,i)=>i).filter(i=>i>=ni&&i<e&&data.t[i].getHours()%3===0));moonList()}
 }
 const ro=new ResizeObserver(()=>render());['sToday','sWeek','sLong'].forEach(id=>ro.observe($(id)));
