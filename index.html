@@ -51,8 +51,7 @@ nav.tabs a[aria-current=page]{background:#8fd3ff;color:#0a2540}
   .sub.open{white-space:normal}
   .ctl{gap:6px;flex-wrap:nowrap}
   .ctl select,.ctl button{min-height:34px;padding:0 8px;border-radius:8px}
-  .ctl button{font-size:14px}
-  #loc{flex:1 1 0;min-width:0}#model{flex:0 1 auto;min-width:0;max-width:30%}
+  #loc{flex:1 1 0;min-width:0}.ctl #model{flex:0 0 auto;width:69px;font-size:13px;letter-spacing:-.03em;padding:0 13px 0 5px;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;background:#0f2f52 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23eaf4ff' stroke-width='2' d='M1 1l5 5 5-5'/%3E%3C/svg%3E") right 4px center/8px 6px no-repeat}.ctl button{font-size:13px;padding:0 5px}
   nav.tabs{padding:6px 12px 5px}nav.tabs .wrap{gap:6px}
   nav.tabs a{flex:1 1 0;padding:0 8px;min-height:36px;font-size:17px}
 }
@@ -208,9 +207,14 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
 /* Tighter Today so it fits one phone screen down to the end of Hour by hour */
 .wcd .wrow{align-items:center}.wcd .wrow h2{margin:0 4px 0 2px;font-size:12px}
 .bc{display:grid;grid-template-columns:auto auto auto;align-items:center;justify-content:space-between}.bc .bf{grid-column:1/-1}
-.bg>small{white-space:nowrap}@media (max-width:380px){.bg>small{letter-spacing:-.03em}#loc{letter-spacing:-.04em;padding:0 2px 0 5px}}.bc{flex:1;align-content:center}
+.bg>small{white-space:nowrap}@media (max-width:380px){.bg>small{letter-spacing:-.03em}}.bc{flex:1;align-content:center}
 .bc .bs{display:flex;align-items:center;gap:3px;opacity:1;margin-top:2px;font-size:12px}.bs svg{width:18px;height:15px;flex:none}.bc.ngt .bs svg{color:#ffc35a}.bc.mor .bs svg{color:#a63c00}
-#loc,.hero small b{font-weight:700}.hero small b{color:var(--ink)}
+/* Location button: white with a pin, bold capitals, so it stands out from the other controls (the menu itself keeps normal case) */
+.ctl #loc{appearance:none;-webkit-appearance:none;font-weight:800;text-transform:uppercase;text-overflow:ellipsis;color:#0a2540;border-color:#fff;padding:0 24px 0 28px;background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 20'%3E%3Cpath fill='%230a2540' d='M8 0a7.5 7.5 0 0 0-7.5 7.5C.5 13 8 20 8 20s7.5-7 7.5-12.5A7.5 7.5 0 0 0 8 0zm0 10.3a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%230a2540' stroke-width='2.5' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");background-position:8px 50%,right 8px center;background-size:13px 16px,11px 8px;background-repeat:no-repeat}
+@media (max-width:640px){.ctl #loc{font-size:15px;padding:0 19px 0 23px;background-position:6px 50%,right 5px center;letter-spacing:-.02em}}
+@media (max-width:380px){.ctl #loc{font-size:14px;letter-spacing:-.04em}}
+#loc option,#loc optgroup{text-transform:none;color:#0a2540;background:#fff}
+.hero small b{font-weight:700}.hero small b{color:var(--ink)}
 @media (max-width:640px){
   header h1{display:none}
   .sub{margin-top:0}
