@@ -1218,6 +1218,9 @@ function southChange(reg,bom){
 // the Fire symbol opens the fire map itself (user, 17 Dec): NSW RFS Fires Near Me, which shows the places saved
 // under "My Locations" on that phone; VicEmergency when the fires come from there (Melbourne)
 const fireLink=items=>/VicEmergency/.test(items.map(w=>w[4]).join(' '))?'https://emergency.vic.gov.au/respond/':'https://www.rfs.nsw.gov.au/fire-information/fires-near-me';
+// the Quake symbol opens Geoscience Australia's page about that earthquake (the strongest one when there are two)
+const quakeLink=items=>items[0][5]||'https://earthquakes.ga.gov.au/';
+const chipLink=(ty,items)=>ty==='fire'||ty==='bldg'?fireLink(items):ty==='quake'?quakeLink(items):null;
 // one row of symbols with a word, one per kind of warning (red = serious); tap one to see what it is
 const WTYPE={heat:'Heat',storm:'Storm',hail:'Hail',rain:'Rain',flood:'Flood',fire:'Fire',bldg:'Building fire',ban:'Fire ban',wave:'Tsunami',quake:'Quake',wind:'Wind',south:'Southerly'};
 let wOpen=null;
@@ -1245,7 +1248,8 @@ function renderWarns(){
   const det=wOpen?chips.get(wOpen).items.map(([red,,t,,src,href])=>{const tag=href?'a':'span';
     return `<${tag} class="wd${red?' r':''}"${href?` href="${esc(href)}" target="_blank" rel="noopener"`:''}>${esc(t)}${src?` <small>${esc(src.split(' · ')[0])}${href?' ›':''}</small>`:''}</${tag}>`}).join(''):'';
   el.innerHTML=keys.length?`<div class="bcard wcd"><div class="wrow"><h2>Warnings</h2>${keys.map(ty=>{const c=chips.get(ty),cls=`wc ${c.red?'r':'a'}${c.fl?' fl':''}${wOpen===ty?' on':''}`,inner=`${icon(ty)}<span>${esc(c.lab||WTYPE[ty])}</span>`;
-    return ty==='fire'||ty==='bldg'?`<a class="${cls}" href="${esc(fireLink(c.items))}" target="_blank" rel="noopener">${inner}</a>`
+    const lk=chipLink(ty,c.items);
+    return lk?`<a class="${cls}" href="${esc(lk)}" target="_blank" rel="noopener">${inner}</a>`
       :`<button type="button" class="${cls}" data-t="${ty}" aria-expanded="${wOpen===ty}">${inner}</button>`}).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}</div>`:'';
   el.querySelectorAll('button.wc').forEach(b=>b.onclick=()=>{if(b.dataset.t==='south')return;wOpen=wOpen===b.dataset.t?null:b.dataset.t;render()});
   const w={length:keys.length};
