@@ -301,7 +301,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="panel" data-fc>
       <h2 id="todayh">Wind and Sea</h2>
       <div class="sea" id="sToday"><div class="seaL"></div><div class="seaS" tabindex="0"></div><div class="seaF"></div></div>
-      <details class="how"><summary>How to read this graph</summary><p class="note">The height of the wind arrows shows the speed and they point where the wind blows to. The number underneath is the speed, then g for gusts. Arrows turn red when gusts are over 35 km/h. Blue is the tide, with high and low times. Teal is the swell: the top number is its height in metres and the number with an s is the gap in seconds between one swell wave and the next. Around 10 seconds or more means more powerful waves. The dot marks the biggest swell of the day. Water °C is the temperature at the sea surface. Grey is night, the orange lines are sunrise and sunset, the dashed lines are midnight and the pink line is now. A small sun beside the moon means the Sun and Moon pull together, so expect bigger tides. A bigger moon marks the day it is closest to Earth.</p></details>
+      <details class="how"><summary>How to read this graph</summary><p class="note">The height of the wind arrows shows the speed and they point where the wind blows to. The number underneath is the speed, then g for gusts. Arrows turn red when gusts are over 35 km/h. Blue is the tide, with high and low times. Teal is the swell: the top number is its height in metres and the number with an s is the gap in seconds between one swell wave and the next. Around 10 seconds or more means more powerful waves. The dot marks the biggest swell of the day. Water °C is the temperature at the sea surface: blue up to 23°, orange above. Grey is night, the orange lines are sunrise and sunset, the dashed lines are midnight and the pink line is now. A small sun beside the moon means the Sun and Moon pull together, so expect bigger tides. A bigger moon marks the day it is closest to Earth.</p></details>
     </div>
     <div class="srcwrap">
       <div class="panel">
@@ -333,7 +333,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="panel" data-fc>
       <h2>Wind and Sea, next 16 days</h2>
       <div class="sea" id="sWeek"><div class="seaL"></div><div class="seaS" tabindex="0"></div><div class="seaF"></div></div>
-      <details class="how"><summary>How to read this graph</summary><p class="note">The height of the wind arrows shows the speed and they point where the wind blows to. The number underneath is the speed, then g for gusts. Arrows turn red when gusts are over 35 km/h. Blue is the tide, with high and low times. Teal is the swell: the top number is its height in metres and the number with an s is the gap in seconds between one swell wave and the next. Around 10 seconds or more means more powerful waves. The dot marks the biggest swell of the day. Water °C is the temperature at the sea surface. Grey is night, the orange lines are sunrise and sunset, the dashed lines are midnight and the pink line is now. A small sun beside the moon means the Sun and Moon pull together, so expect bigger tides. A bigger moon marks the day it is closest to Earth.</p></details>
+      <details class="how"><summary>How to read this graph</summary><p class="note">The height of the wind arrows shows the speed and they point where the wind blows to. The number underneath is the speed, then g for gusts. Arrows turn red when gusts are over 35 km/h. Blue is the tide, with high and low times. Teal is the swell: the top number is its height in metres and the number with an s is the gap in seconds between one swell wave and the next. Around 10 seconds or more means more powerful waves. The dot marks the biggest swell of the day. Water °C is the temperature at the sea surface: blue up to 23°, orange above. Grey is night, the orange lines are sunrise and sunset, the dashed lines are midnight and the pink line is now. A small sun beside the moon means the Sun and Moon pull together, so expect bigger tides. A bigger moon marks the day it is closest to Earth.</p></details>
     </div>
     <div class="panel" data-fc><h2>Every 3 hours</h2><div class="grid"><table id="tWeek"></table></div></div>
     <div class="panel">
@@ -801,7 +801,9 @@ function renderNow(){
 // moon, wind arrows (speed, g = gust), tide, swell (height, s = seconds between waves); then hours, day names and water temperature.
 // Night is grey, day is white; an orange line with a sun symbol marks each sunrise and sunset.
 const SEA={cw:28,lw:48,sky:14,moon:43,w0:74,w1:114,tide:210,ta:46,base:336,hr:349,day:364,water:383,h:390};
-const TIDEC='light-dark(#1d6fb8,#8cc4f5)',SWC='light-dark(#0b7a78,#4fd6cf)',SUNC='light-dark(#d9730d,#ffa94d)';
+// water temperature: mid blue up to 23°, deep orange above (goes by the whole degree shown)
+const waterCol=v=>Math.round(v)>23?'light-dark(#d9480f,#ff8a3d)':'light-dark(#1f74c9,#5aa9f0)';
+const SWC='light-dark(#0b7a78,#4fd6cf)',SUNC='light-dark(#d9730d,#ffa94d)';
 // sunrise and sunset for the day that holds t (a time on the viewed place's clock); null inside the polar circles
 function sunTimes(t){
   const R=Math.PI/180,noon=new Date(t);noon.setHours(12,0,0,0);
@@ -850,7 +852,7 @@ function drawSea(box,i0,i1){
   T.forEach((d,i)=>{const h=d.getHours(),k=nowWx(i0+i);
     if(h%3===0)o+=WX[k].replace('<svg ',`<svg x="${x(i)-12}" y="${G.sky-12}" width="24" height="24" `).replace('</svg>',`<title>${WXN[k]}</title></svg>`);
     o+=txt(x(i),G.hr,hm(d),{s:10.5});
-    if(WT[i]!=null)o+=txt(x(i),G.water,Math.round(WT[i])+'°',{s:12,w:600,c:TIDEC});
+    if(WT[i]!=null)o+=txt(x(i),G.water,Math.round(WT[i])+'°',{s:12,w:700,c:waterCol(WT[i])});
     if(SW[i]!=null)o+=txt(x(i),G.base-16,SW[i].toFixed(1),{s:12,w:700,c:'var(--ink)'})+(PE[i]!=null?txt(x(i),G.base-5,Math.round(PE[i])+'s',{s:10.5,w:500,c:'var(--ink)'}):'')});
   // swell: the line starts above a strip that leaves room for the figures
   const sv=SW.filter(v=>v!=null),smax=Math.max(2,...sv)*1.02,sy=v=>G.base-29-v/smax*36;
@@ -875,7 +877,7 @@ function drawSea(box,i0,i1){
   const nx=xt(cityNow());if(nx>0&&nx<W)o+=`<line x1="${nx.toFixed(1)}" x2="${nx.toFixed(1)}" y1="${G.moon+13}" y2="${G.base}" stroke="#ff5c8a" stroke-width="2"/>`+txt(nx+4,G.moon+22,'Now',{a:'start',s:11,w:700,c:'#e0356a',halo:1});
   bg+=`<line x1="0" x2="${W}" y1="${G.base}" y2="${G.base}" stroke="var(--mut)"/>`;
   const l=(y,a,b,c)=>txt(0,y,a,{a:'start',s:11,w:600,c})+(b?txt(0,y+11,b,{a:'start',s:10}):'');
-  const side=l(G.sky+4,'Sky')+l(G.moon+4,'Moon')+l(92,'Wind',U(),'var(--ink)')+txt(0,115,'g = gust',{a:'start',s:10})+l(G.tide-2,'Tide','','light-dark(#1d6fb8,#8cc4f5)')+l(G.base-28,'Swell','m',SWC)+txt(0,G.base-5,'s = gap',{a:'start',s:10})+l(G.water,'Water °C','',TIDEC);
+  const side=l(G.sky+4,'Sky')+l(G.moon+4,'Moon')+l(92,'Wind',U(),'var(--ink)')+txt(0,115,'g = gust',{a:'start',s:10})+l(G.tide-2,'Tide','','light-dark(#1d6fb8,#8cc4f5)')+l(G.base-28,'Swell','m',SWC)+txt(0,G.base-5,'s = gap',{a:'start',s:10})+l(G.water,'Water °C','',waterCol(0));
   const sc=box.querySelector('.seaS');
   box.querySelector('.seaL').innerHTML=`<svg width="${G.lw}" height="${G.h}" aria-hidden="true">${side}</svg>`;
   sc.innerHTML=`<svg width="${W}" height="${G.h}" role="img" aria-label="Sky, moon, wind, tide and swell for every hour">${bg}${mid}${o}</svg>`;
