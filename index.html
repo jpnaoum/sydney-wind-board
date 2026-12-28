@@ -301,7 +301,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="panel" data-fc>
       <h2 id="todayh">Wind and Sea</h2>
       <div class="sea" id="sToday"><div class="seaL"></div><div class="seaS" tabindex="0"></div><div class="seaF"></div></div>
-      <details class="how"><summary>How to read this graph</summary><p class="note">The height of the wind arrows shows the speed and they point where the wind blows to. The number underneath is the speed, then g for gusts. Arrows turn red when gusts are over 35 km/h. Blue is the tide, with high and low times. Teal is the swell: the top number is its height in metres and the number with an s is the gap in seconds between one swell wave and the next. Around 10 seconds or more means more powerful waves. The dot marks the biggest swell of the day. Water °C is the temperature at the sea surface: blue up to 23°, orange above. Grey is night, the orange lines are sunrise and sunset, the dashed lines are midnight and the pink line is now. A small sun beside the moon means the Sun and Moon pull together, so expect bigger tides. A bigger moon marks the day it is closest to Earth.</p></details>
+      <details class="how"><summary>How to read this graph</summary><p class="note">The height of the wind arrows shows the speed and they point where the wind blows to. The number underneath is the speed, then g for gusts. Arrows turn red when gusts are over 35 km/h. Blue is the tide, with high and low times. Teal is the swell: the top number is its height in metres and the number with an s is the gap in seconds between one swell wave and the next. Around 10 seconds or more means more powerful waves. The dot marks the biggest swell of the day. Water °C is the temperature at the sea surface: blue up to 23°, orange above. Grey is night, the orange lines are sunrise and sunset, the small crescent moon marks when night starts, the dotted lines are midnight and the pink line is now. A small sun beside the moon means the Sun and Moon pull together, so expect bigger tides. A bigger moon marks the day it is closest to Earth.</p></details>
     </div>
     <div class="srcwrap">
       <div class="panel">
@@ -333,7 +333,7 @@ ul.src{padding-left:18px;margin:6px 0 0;font-size:15px}
     <div class="panel" data-fc>
       <h2>Wind and Sea, next 16 days</h2>
       <div class="sea" id="sWeek"><div class="seaL"></div><div class="seaS" tabindex="0"></div><div class="seaF"></div></div>
-      <details class="how"><summary>How to read this graph</summary><p class="note">The height of the wind arrows shows the speed and they point where the wind blows to. The number underneath is the speed, then g for gusts. Arrows turn red when gusts are over 35 km/h. Blue is the tide, with high and low times. Teal is the swell: the top number is its height in metres and the number with an s is the gap in seconds between one swell wave and the next. Around 10 seconds or more means more powerful waves. The dot marks the biggest swell of the day. Water °C is the temperature at the sea surface: blue up to 23°, orange above. Grey is night, the orange lines are sunrise and sunset, the dashed lines are midnight and the pink line is now. A small sun beside the moon means the Sun and Moon pull together, so expect bigger tides. A bigger moon marks the day it is closest to Earth.</p></details>
+      <details class="how"><summary>How to read this graph</summary><p class="note">The height of the wind arrows shows the speed and they point where the wind blows to. The number underneath is the speed, then g for gusts. Arrows turn red when gusts are over 35 km/h. Blue is the tide, with high and low times. Teal is the swell: the top number is its height in metres and the number with an s is the gap in seconds between one swell wave and the next. Around 10 seconds or more means more powerful waves. The dot marks the biggest swell of the day. Water °C is the temperature at the sea surface: blue up to 23°, orange above. Grey is night, the orange lines are sunrise and sunset, the small crescent moon marks when night starts, the dotted lines are midnight and the pink line is now. A small sun beside the moon means the Sun and Moon pull together, so expect bigger tides. A bigger moon marks the day it is closest to Earth.</p></details>
     </div>
     <div class="panel" data-fc><h2>Every 3 hours</h2><div class="grid"><table id="tWeek"></table></div></div>
     <div class="panel">
@@ -816,6 +816,9 @@ function sunTimes(t){
 }
 // small half sun on the horizon with an arrow: up = sunrise, down = sunset
 const sunIcon=(cx,cy,up,c=SUNC)=>`<g transform="translate(${cx.toFixed(1)},${cy})" style="stroke:${c};fill:none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M-4.2,4a4.2,4.2 0 0 1 8.4,0Z" style="fill:${c}" stroke="none"/><path d="M-8,4H8M-6.6,-.6l1,.8M6.6,-.6l-1,.8M0,-8V-2.6M-2.4,${up?-5.8:-4.8}L0,${up?-8.2:-2.4}L2.4,${up?-5.8:-4.8}"/></g>`;
+// night markers, the same on every hourly graph (user, 29 Dec): a crescent moon just after each sunset, where the grey starts, and a dotted line at midnight
+const nightMoon=(cx,cy)=>`<g transform="translate(${(cx-8).toFixed(1)},${cy-8}) scale(.5)"><title>Night starts</title><path d="M19 4a12 12 0 1 0 9 19.5A10 10 0 0 1 19 4z" style="fill:light-dark(#2b4a78,#f3ecd2)"/></g>`;
+const midnight=(px,y0,y1)=>`<line x1="${px.toFixed(1)}" x2="${px.toFixed(1)}" y1="${y0}" y2="${y1}" style="stroke:light-dark(#4a5b6e,#b9cbe0)" stroke-width="2" stroke-linecap="round" stroke-dasharray="0 5"/>`;
 // smooth line through points
 function curve(P){let d=`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
   for(let k=0;k<P.length-1;k++){const a=P[k-1]||P[k],b=P[k],c=P[k+1],e=P[k+2]||c;
@@ -833,9 +836,9 @@ function drawSea(box,i0,i1){
   let dark=0;const night=(a,b)=>{a=Math.max(0,a);b=Math.min(W,b);if(b>a)bg+=`<rect x="${a.toFixed(1)}" y="0" width="${(b-a).toFixed(1)}" height="${G.base}" style="fill:light-dark(#e6eaee,#0a1f38)"/>`};
   for(const ix of D.values()){const s=sunTimes(T[ix[0]]);
     if(s){const r=xt(s.rise),e=xt(s.set);night(dark,r);dark=e;
-      for(const [p,up,t] of [[r,1,s.rise],[e,0,s.set]])if(p>8&&p<W-8)mid+=`<line x1="${p.toFixed(1)}" x2="${p.toFixed(1)}" y1="${G.moon+9}" y2="${G.base}" style="stroke:${SUNC}" stroke-width="1.5"/><g><title>${up?'Sunrise':'Sunset'} ${tfmt(t)}</title>${sunIcon(p,G.moon,up)}</g>`}
+      for(const [p,up,t] of [[r,1,s.rise],[e,0,s.set]])if(p>8&&p<W-8)mid+=`<line x1="${p.toFixed(1)}" x2="${p.toFixed(1)}" y1="${G.moon+9}" y2="${G.base}" style="stroke:${SUNC}" stroke-width="1.5"/><g><title>${up?'Sunrise':'Sunset'} ${tfmt(t)}</title>${sunIcon(p,G.moon,up)}</g>${!up&&p<W-26?nightMoon(p+18,G.moon):''}`}
     else if(data.dy&&!data.dy[i0+ix[ix.length>>1]]){night(dark,x(ix.at(-1))+G.cw/2);dark=x(ix.at(-1))+G.cw/2}else dark=x(ix.at(-1))+G.cw/2;
-    if(ix[0]>0){const p=x(ix[0]);bg+=`<line x1="${p}" x2="${p}" y1="0" y2="${G.base}" stroke="var(--mut)" stroke-width="1" stroke-dasharray="7 4"/>`}
+    if(T[ix[0]].getHours()===0)mid+=midnight(x(ix[0]),G.sky+15,G.base-28);
     // moon at midday, or in the main phase's own hour label
     const nn=ix.find(i=>T[i].getHours()===12);
     if(nn!=null){const d=T[nn],d0=dayOf(d),e=phasesBetween(+d0,+d0+864e5-1)[0],mp=e?e.p:moonP(d),pg=periOn(d),sp=springAt(d),r=pg?12:8.5,cx=x(nn),
@@ -983,7 +986,8 @@ function hourCharts(tb,idx){
   const dd=new Date(t0-864e5),last=+data.t[idx[n-1]]+864e5;let ok=true;
   for(;+dd<=last;dd.setDate(dd.getDate()+1)){const st=sunTimes(dd);if(!st){ok=false;break}
     const r=tx(+st.rise),e=tx(+st.set);night(dark,r);dark=e;
-    for(const [p,up,t] of [[r,1,st.rise],[e,0,st.set]])if(p>4&&p<W-4)sun+=`<line x1="${p.toFixed(1)}" x2="${p.toFixed(1)}" y1="18" y2="${H+SH}" style="stroke:${SUNC}" stroke-width="1.5"/><g><title>${up?'Sunrise':'Sunset'} ${tfmt(t)}</title>${sunIcon(p,9,up)}</g><text x="${(p+11).toFixed(1)}" y="13" font-size="11" font-weight="700" style="fill:${SUNC}" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${tfmt(t)}</text>`}
+    for(const [p,up,t] of [[r,1,st.rise],[e,0,st.set]])if(p>4&&p<W-4)sun+=`<line x1="${p.toFixed(1)}" x2="${p.toFixed(1)}" y1="18" y2="${H+SH}" style="stroke:${SUNC}" stroke-width="1.5"/><g><title>${up?'Sunrise':'Sunset'} ${tfmt(t)}</title>${sunIcon(p,9,up)}</g><text x="${(p+11).toFixed(1)}" y="13" font-size="11" font-weight="700" style="fill:${SUNC}" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${tfmt(t)}</text>${!up&&p<W-72?nightMoon(p+64,9):''}`}
+  idx.forEach((i,k)=>{if(data.t[i].getHours()===0)sun+=midnight(xs[k],2,H+SH)});
   if(ok)night(dark,W);else bg='';
   let o=`<line x1="0" x2="${W}" y1="${bot}" y2="${bot}" stroke="var(--line)"/><line x1="0" x2="${W}" y1="${yR(50)}" y2="${yR(50)}" stroke="var(--line)" stroke-dasharray="3 4"/>`;
   o+=`<polygon points="${xs[0]},${bot} ${pts(rp)} ${xs[n-1]},${bot}" fill="${RC}" opacity=".13"/><polyline points="${pts(rp)}" fill="none" stroke="${RC}" stroke-width="2" stroke-linejoin="round"/>`;
