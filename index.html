@@ -72,7 +72,7 @@ nav.tabs a[aria-current=page]{background:#8fd3ff;color:#0a2540}
 .grid table{border-collapse:separate;border-spacing:2px;font-size:14px}
 .grid th,.grid td{min-width:44px;text-align:center;padding:4px 2px;white-space:nowrap;border-radius:5px}
 .grid th.rh{position:sticky;left:0;background:var(--panel);text-align:left;padding-right:10px;color:var(--mut);font-weight:400;min-width:90px;z-index:1}
-.grid .day{font-weight:700;text-align:left}
+.grid .day{font-weight:800;font-size:16px;line-height:1.1;text-align:left}
 /* the day's name stays in view while sliding through its hours, just right of the row labels */
 .grid .day span{display:inline-block;position:sticky;left:106px}
 .grid tr.hc td{padding:0}.grid tr.hc th.rh{white-space:nowrap}.grid tr.hc svg{display:block;overflow:visible}.grid .gl{color:var(--mut)}
@@ -800,7 +800,7 @@ function renderNow(){
 // "Wind and Sea": one sideways-sliding graph, hour by hour (user sketch, 23 Dec). Top to bottom: sky symbols,
 // moon, wind arrows (speed, g = gust), tide, swell (height, s = seconds between waves); then hours, day names and water temperature.
 // Night is grey, day is white; an orange line with a sun symbol marks each sunrise and sunset.
-const SEA={cw:28,lw:48,sky:14,moon:43,w0:74,w1:114,tide:210,ta:46,base:336,hr:349,day:364,water:383,h:390};
+const SEA={cw:28,lw:48,sky:14,moon:43,w0:74,w1:114,tide:210,ta:46,base:336,hr:349,day:367,water:387,h:394};
 // water temperature: mid blue up to 23°, deep orange above (goes by the whole degree shown)
 const waterCol=v=>Math.round(v)>23?'light-dark(#d9480f,#ff8a3d)':'light-dark(#1f74c9,#5aa9f0)';
 const SWC='light-dark(#0b7a78,#4fd6cf)',SUNC='light-dark(#d9730d,#ffa94d)';
@@ -845,7 +845,7 @@ function drawSea(box,i0,i1){
       if(sp){o+=sunSvg(lx+6,G.moon,3.8,PULL);lx+=17}
       o+=txt(lx,G.moon+4,esc(lab),{a:'start',w:e?700:500,c:e?'var(--ink)':'var(--mut)'})}
     const nm=T[ix[0]].toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
-    for(const h of [4,12,20]){const i=ix.find(i=>T[i].getHours()===h);if(i!=null)o+=txt(x(i),G.day,nm,{s:12,w:700,c:'var(--ink)'})}
+    for(const h of [4,12,20]){const i=ix.find(i=>T[i].getHours()===h);if(i!=null)o+=txt(x(i),G.day,nm,{s:16,w:800,c:'var(--ink)'})}
   }
   night(dark,W);
   // sky every 3 hours, hours, water temperature, and the swell figures inside the swell area
@@ -939,7 +939,9 @@ function drawLong(){
     if(pe){const ph=d.ix.filter(i=>planes(i)===2).length,ps=cw<18?14:17;
       o+=ph?`<g class="pl2"><title>Landings over Newtown likely, about ${ph} hours</title>${PLANE.replace('<svg width="16" height="16"',`<svg x="${(cx-ps/2).toFixed(1)}" y="${H-77}" width="${ps}" height="${ps}"`)}<text x="${cx.toFixed(1)}" y="${H-48}" text-anchor="middle" font-size="${cw<18?9.5:cw<30?11:13}" font-weight="700" fill="currentColor">${ph}h</text></g>`:`<g><title>No landings over Newtown expected</title>${txt(cx,H-59,'–','var(--mut)')}</g>`}
     const wd=fmtD(d.d,{weekday:'short'});
-    o+=txt(cx,H-23,esc(cw<30?wd.slice(0,2):wd),'var(--ink)','font-weight="700"')+txt(cx,H-7,d.d.getDate(),'var(--mut)')});
+    // day and date: big, bold and full colour so they are easy to read (user, 29 Dec)
+    const dl=(py,v,z)=>`<text x="${cx.toFixed(1)}" y="${py}" text-anchor="middle" font-size="${z}" font-weight="800" style="fill:var(--ink)">${v}</text>`;
+    o+=dl(H-25,esc(cw<30?wd.slice(0,2):wd),Math.min(17,cw*.59).toFixed(1))+dl(H-7,d.d.getDate(),Math.min(18,cw*.71).toFixed(1))});
   bg+=`<line x1="0" x2="${W}" y1="${r1}" y2="${r1}" stroke="var(--mut)" opacity=".5"/><polygon points="${rk.length?`${rk[0][0].toFixed(1)},${r1} ${pts(rk)} ${rk.at(-1)[0].toFixed(1)},${r1}`:''}" style="fill:${RC}" opacity=".18"/><polyline points="${pts(rk)}" fill="none" style="stroke:${RC}" stroke-width="2" stroke-linejoin="round"/><polyline points="${pts(tp)}" fill="none" style="stroke:${TC}" stroke-width="3" stroke-linejoin="round"/><polyline points="${pts(wp)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/>`;
   s.innerHTML=bg+o;
 }
