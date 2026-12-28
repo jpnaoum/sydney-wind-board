@@ -150,7 +150,7 @@ nav.tabs a[aria-current=page]{background:#8fd3ff;color:#0a2540}
 .wc{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:46px;padding:4px 6px;border-radius:10px;font-family:inherit;font-size:11px;font-weight:600;line-height:1.2;cursor:pointer}
 a.wc{text-decoration:none}.wc svg{width:22px;height:22px;margin:0}.wc.r{background:light-dark(#fde8e8,#4a1518);border:1.5px solid #d92d2d;color:light-dark(#b01c1c,#ff8a8a)}
 .wc.a{background:light-dark(#fff4e5,#3a2a12);border:1.5px solid #f59e3b;color:light-dark(#8a4a00,#ffc27a)}.wc.on{box-shadow:0 0 0 2px var(--ink)}
-@keyframes wfl{50%{background:#d92d2d;border-color:#d92d2d;color:#fff}}@keyframes wfls{50%{stroke:#fff}}.wc.fl{animation:wfl 1s ease-in-out 60}.wc.fl svg{animation:wfls 1s ease-in-out 60;animation-delay:inherit}
+@keyframes wfl{50%{background:#d92d2d;border-color:#d92d2d;color:#fff}}@keyframes wfls{50%{stroke:#fff}}.wc.fl{animation:wfl 1s ease-in-out 60}.wc.b{background:light-dark(#e6f0fd,#12294a);border:1.5px solid #1f6fd1;color:light-dark(#14509c,#8ab8ff)}@keyframes wflb{50%{background:#1f6fd1;border-color:#1f6fd1;color:#fff}}.wc.b.fl{animation-name:wflb}.wc.fl svg{animation:wfls 1s ease-in-out 60;animation-delay:inherit}
 .calb{font:inherit;font-size:13px;padding:4px 10px;border-radius:999px;background:var(--panel);color:var(--ink);border:1px solid var(--line);cursor:pointer}
 .wdet{display:grid;gap:2px;margin-top:6px;padding:6px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
 .wd{font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}.wd.r{color:light-dark(#b01c1c,#ff8a8a)}.wd small{font-weight:400;color:var(--mut);font-size:12px}.al.wcard{flex-direction:column;gap:2px;padding:6px 12px;border-radius:12px}.al.wcard.red{border-width:1.5px}
@@ -1230,7 +1230,7 @@ const fireLink=items=>/VicEmergency/.test(items.map(w=>w[4]).join(' '))||inVic(c
 // the Quake symbol opens Geoscience Australia's page about that earthquake (the strongest one when there are two)
 const quakeLink=items=>items[0][5]||'https://earthquakes.ga.gov.au/';
 const chipLink=(ty,items)=>ty==='fire'||ty==='bldg'?fireLink(items):ty==='quake'?quakeLink(items):null;
-// one row of symbols with a word, one per kind of warning (red = serious); tap one to see what it is
+// one row of symbols with a word, one per kind of warning (red = serious; a strong cool change / southerly is blue, user 28 Dec); tap one to see what it is
 const WTYPE={heat:'Heat',storm:'Storm',hail:'Hail',rain:'Rain',flood:'Flood',fire:'Fire',bldg:'Building fire',ban:'Fire danger',wave:'Tsunami',quake:'Quake',wind:'Wind',south:'Southerly'};
 let wOpen=null;
 // flashing symbols flash for one minute after the app is opened (or comes back to the front) or a new warning
@@ -1258,10 +1258,10 @@ function renderWarns(){
   const order=Object.keys(WTYPE),keys=[...chips.keys()].sort((a,b)=>(chips.get(b).red-chips.get(a).red)||order.indexOf(a)-order.indexOf(b));
   if(wOpen&&!chips.has(wOpen))wOpen=null;
   for(const k of [...flashAt.keys()])if(!chips.get(k)?.fl)flashAt.delete(k);
-  const icon=ty=>ty==='hail'?wIcon('hail',chips.get(ty).red):ty==='ban'?wIcon('ban',chips.get(ty).red):wIcon(ty,chips.get(ty).red);
+  const icon=ty=>ty==='south'&&chips.get(ty).red?wIcon('south',true).replace('#d92d2d','#1f6fd1'):ty==='hail'?wIcon('hail',chips.get(ty).red):ty==='ban'?wIcon('ban',chips.get(ty).red):wIcon(ty,chips.get(ty).red);
   const det=wOpen?chips.get(wOpen).items.map(([red,,t,,src,href])=>{const tag=href?'a':'span';
     return `<${tag} class="wd${red?' r':''}"${href?` href="${esc(href)}" target="_blank" rel="noopener"`:''}>${esc(t)}${src?` <small>${esc(src.split(' · ')[0])}${href?' ›':''}</small>`:''}</${tag}>`}).join(''):'';
-  el.innerHTML=keys.length?`<div class="bcard wcd"><div class="wrow"><h2>Warnings</h2>${keys.map(ty=>{const c=chips.get(ty),fa=c.fl?(flashAt.get(ty)??(flashAt.set(ty,Date.now()),Date.now())):0,cls=`wc ${c.red?'r':'a'}${c.fl&&Date.now()-fa<60e3?' fl':''}${wOpen===ty?' on':''}`,st=c.fl?` style="animation-delay:${-Math.round((Date.now()-fa)/100)/10}s"`:'',inner=`${icon(ty)}<span>${esc(c.lab||WTYPE[ty])}</span>`;
+  el.innerHTML=keys.length?`<div class="bcard wcd"><div class="wrow"><h2>Warnings</h2>${keys.map(ty=>{const c=chips.get(ty),fa=c.fl?(flashAt.get(ty)??(flashAt.set(ty,Date.now()),Date.now())):0,cls=`wc ${c.red?(ty==='south'?'b':'r'):'a'}${c.fl&&Date.now()-fa<60e3?' fl':''}${wOpen===ty?' on':''}`,st=c.fl?` style="animation-delay:${-Math.round((Date.now()-fa)/100)/10}s"`:'',inner=`${icon(ty)}<span>${esc(c.lab||WTYPE[ty])}</span>`;
     const lk=chipLink(ty,c.items);
     return lk?`<a class="${cls}"${st} href="${esc(lk)}" target="_blank" rel="noopener">${inner}</a>`
       :`<button type="button" class="${cls}"${st} data-t="${ty}" aria-expanded="${wOpen===ty}">${inner}</button>`}).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}</div>`:'';
