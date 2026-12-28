@@ -1219,7 +1219,9 @@ function southChange(reg,bom){
 }
 // the Fire symbol opens the fire map itself (user, 17 Dec): NSW RFS Fires Near Me, which shows the places saved
 // under "My Locations" on that phone; VicEmergency when the fires come from there (Melbourne)
-const fireLink=items=>/VicEmergency/.test(items.map(w=>w[4]).join(' '))?'https://emergency.vic.gov.au/respond/':'https://www.rfs.nsw.gov.au/fire-information/fires-near-me';
+// (also when the app is set to a place in Victoria, e.g. a BOM fire weather warning there; rough Vic outline)
+const inVic=(la,lo)=>lo>140.9&&lo<150&&la>-39.3&&(la<-36||(la<-34&&lo<143.5));
+const fireLink=items=>/VicEmergency/.test(items.map(w=>w[4]).join(' '))||inVic(curLat,curLon)?'https://emergency.vic.gov.au/respond/':'https://www.rfs.nsw.gov.au/fire-information/fires-near-me';
 // the Quake symbol opens Geoscience Australia's page about that earthquake (the strongest one when there are two)
 const quakeLink=items=>items[0][5]||'https://earthquakes.ga.gov.au/';
 const chipLink=(ty,items)=>ty==='fire'||ty==='bldg'?fireLink(items):ty==='quake'?quakeLink(items):null;
