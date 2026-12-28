@@ -150,7 +150,7 @@ nav.tabs a[aria-current=page]{background:#8fd3ff;color:#0a2540}
 .wc{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:46px;padding:4px 6px;border-radius:10px;font-family:inherit;font-size:11px;font-weight:600;line-height:1.2;cursor:pointer}
 a.wc{text-decoration:none}.wc svg{width:22px;height:22px;margin:0}.wc.r{background:light-dark(#fde8e8,#4a1518);border:1.5px solid #d92d2d;color:light-dark(#b01c1c,#ff8a8a)}
 .wc.a{background:light-dark(#fff4e5,#3a2a12);border:1.5px solid #f59e3b;color:light-dark(#8a4a00,#ffc27a)}.wc.on{box-shadow:0 0 0 2px var(--ink)}
-@keyframes wfl{50%{background:#d92d2d;border-color:#d92d2d;color:#fff}}@keyframes wfls{50%{stroke:#fff}}.wc.fl{animation:wfl 1s ease-in-out infinite}.wc.fl svg{animation:wfls 1s ease-in-out infinite}
+@keyframes wfl{50%{background:#d92d2d;border-color:#d92d2d;color:#fff}}@keyframes wfls{50%{stroke:#fff}}.wc.fl{animation:wfl 1s ease-in-out 60}.wc.fl svg{animation:wfls 1s ease-in-out 60;animation-delay:inherit}
 .calb{font:inherit;font-size:13px;padding:4px 10px;border-radius:999px;background:var(--panel);color:var(--ink);border:1px solid var(--line);cursor:pointer}
 .wdet{display:grid;gap:2px;margin-top:6px;padding:6px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
 .wd{font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}.wd.r{color:light-dark(#b01c1c,#ff8a8a)}.wd small{font-weight:400;color:var(--mut);font-size:12px}.al.wcard{flex-direction:column;gap:2px;padding:6px 12px;border-radius:12px}.al.wcard.red{border-width:1.5px}
@@ -1137,8 +1137,11 @@ function warnList(){
   // fire danger and total fire bans (Greater Sydney from NSW RFS, Melbourne's Central district from CFA)
   const d=fresh&&reg&&j.danger&&j.danger[reg];
   if(d&&d.district){const bad=v=>/EXTREME|CATASTROPHIC/i.test(v||''),src=reg==='sydney'?'NSW RFS':'CFA',lk=d.link||null,lc=v=>(v||'').toLowerCase();
-    if(d.banToday==='Yes')out.push([true,'fire','Total fire ban today',`${d.today?`Fire danger ${lc(d.today)}, `:''}${d.district}. No fires outdoors.`,src,lk]);
-    else if(bad(d.today))out.push([true,'fire',`${cap(lc(d.today))} fire danger today`,d.district+'.',src,lk]);
+    // chip word in the fire services' own terms (Australian Fire Danger Rating: Moderate, High, Extreme,
+    // Catastrophic), e.g. "Extreme fire danger · Fire ban" (user, 28 Dec)
+    const rt=d.today?cap(lc(d.today))+' fire danger':'';
+    if(d.banToday==='Yes')out.push([true,'fire','Total fire ban today',`${d.today?`Fire danger rating ${lc(d.today)}, `:''}${d.district}. No fires outdoors.`,src,lk,false,rt?rt+' · Fire ban':'Total fire ban']);
+    else if(bad(d.today))out.push([true,'fire',`${rt} today`,d.district+'.',src,lk,false,rt]);
     if(d.banTomorrow==='Yes')out.push([false,'fire','Total fire ban tomorrow',`${d.tomorrow?`Fire danger ${lc(d.tomorrow)}, `:''}${d.district}.`,src,lk]);
     else if(bad(d.tomorrow))out.push([false,'fire',`${cap(lc(d.tomorrow))} fire danger tomorrow`,d.district+'.',src,lk]);
   }
@@ -1228,8 +1231,12 @@ const fireLink=items=>/VicEmergency/.test(items.map(w=>w[4]).join(' '))||inVic(c
 const quakeLink=items=>items[0][5]||'https://earthquakes.ga.gov.au/';
 const chipLink=(ty,items)=>ty==='fire'||ty==='bldg'?fireLink(items):ty==='quake'?quakeLink(items):null;
 // one row of symbols with a word, one per kind of warning (red = serious); tap one to see what it is
-const WTYPE={heat:'Heat',storm:'Storm',hail:'Hail',rain:'Rain',flood:'Flood',fire:'Fire',bldg:'Building fire',ban:'Fire ban',wave:'Tsunami',quake:'Quake',wind:'Wind',south:'Southerly'};
+const WTYPE={heat:'Heat',storm:'Storm',hail:'Hail',rain:'Rain',flood:'Flood',fire:'Fire',bldg:'Building fire',ban:'Fire danger',wave:'Tsunami',quake:'Quake',wind:'Wind',south:'Southerly'};
 let wOpen=null;
+// flashing symbols flash for one minute after the app is opened (or comes back to the front) or a new warning
+// appears, then stay steady (user, 28 Dec). flashAt: symbol -> when its flashing started
+const flashAt=new Map();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){flashAt.clear();if(data)render()}});
 function renderWarns(){
   const all=warnList(),el=$('warns');
   // fold the app's own rain / southerly-change banners into the same row
@@ -1237,10 +1244,10 @@ function renderWarns(){
     all.push([false,a.classList.contains('rain')?'rain':'wind',a.querySelector('b').textContent,a.querySelector('span')?.textContent||'','',null]);a.remove()}
   const chips=new Map(); // type -> {red, items}
   // building fires never flash (user, 23 Dec): only bush and grass fires do
-  const add=(ty,w)=>{const c=chips.get(ty)||{red:false,items:[]};c.red||=w[0];c.fl||=(ty!=='bldg'&&!!w[6])||ty==='wave';if(w[7])c.lab=w[7];c.items.push(w);chips.set(ty,c)};
+  const add=(ty,w)=>{const c=chips.get(ty)||{red:false,items:[]};c.red||=w[0];c.fl||=(ty!=='bldg'&&!!w[6])||ty==='wave';if(w[7]&&!c.lab)c.lab=w[7];c.items.push(w);chips.set(ty,c)};
   for(const w of all){
     let ty=w[1];
-    if(ty==='fire'&&/fire ban|fire danger/i.test(w[2]))ty='ban';
+    if(ty==='fire'&&/fire ban|fire danger|fire weather/i.test(w[2]))ty='ban'; // BOM fire weather warnings too (user, 28 Dec)
     // house and building fires get their own symbol, so the Fire one means bush and grass fires (user, 23 Dec).
     // Both feeds name the type: NSW RFS "Structure Fire", VicEmergency "Building Fire" / "Structure Fire"
     else if(ty==='fire'&&/^(structure|building|house) fire/i.test(w[2]))ty='bldg';
@@ -1250,13 +1257,14 @@ function renderWarns(){
   }
   const order=Object.keys(WTYPE),keys=[...chips.keys()].sort((a,b)=>(chips.get(b).red-chips.get(a).red)||order.indexOf(a)-order.indexOf(b));
   if(wOpen&&!chips.has(wOpen))wOpen=null;
+  for(const k of [...flashAt.keys()])if(!chips.get(k)?.fl)flashAt.delete(k);
   const icon=ty=>ty==='hail'?wIcon('hail',chips.get(ty).red):ty==='ban'?wIcon('ban',chips.get(ty).red):wIcon(ty,chips.get(ty).red);
   const det=wOpen?chips.get(wOpen).items.map(([red,,t,,src,href])=>{const tag=href?'a':'span';
     return `<${tag} class="wd${red?' r':''}"${href?` href="${esc(href)}" target="_blank" rel="noopener"`:''}>${esc(t)}${src?` <small>${esc(src.split(' · ')[0])}${href?' ›':''}</small>`:''}</${tag}>`}).join(''):'';
-  el.innerHTML=keys.length?`<div class="bcard wcd"><div class="wrow"><h2>Warnings</h2>${keys.map(ty=>{const c=chips.get(ty),cls=`wc ${c.red?'r':'a'}${c.fl?' fl':''}${wOpen===ty?' on':''}`,inner=`${icon(ty)}<span>${esc(c.lab||WTYPE[ty])}</span>`;
+  el.innerHTML=keys.length?`<div class="bcard wcd"><div class="wrow"><h2>Warnings</h2>${keys.map(ty=>{const c=chips.get(ty),fa=c.fl?(flashAt.get(ty)??(flashAt.set(ty,Date.now()),Date.now())):0,cls=`wc ${c.red?'r':'a'}${c.fl&&Date.now()-fa<60e3?' fl':''}${wOpen===ty?' on':''}`,st=c.fl?` style="animation-delay:${-Math.round((Date.now()-fa)/100)/10}s"`:'',inner=`${icon(ty)}<span>${esc(c.lab||WTYPE[ty])}</span>`;
     const lk=chipLink(ty,c.items);
-    return lk?`<a class="${cls}" href="${esc(lk)}" target="_blank" rel="noopener">${inner}</a>`
-      :`<button type="button" class="${cls}" data-t="${ty}" aria-expanded="${wOpen===ty}">${inner}</button>`}).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}</div>`:'';
+    return lk?`<a class="${cls}"${st} href="${esc(lk)}" target="_blank" rel="noopener">${inner}</a>`
+      :`<button type="button" class="${cls}"${st} data-t="${ty}" aria-expanded="${wOpen===ty}">${inner}</button>`}).join('')}</div>${det?`<div class="wdet">${det}</div>`:''}</div>`:'';
   el.querySelectorAll('button.wc').forEach(b=>b.onclick=()=>{if(b.dataset.t==='south')return;wOpen=wOpen===b.dataset.t?null:b.dataset.t;render()});
   const w={length:keys.length};
   // red dot number on the home-screen app icon = how many warnings are showing. iPhone only allows
