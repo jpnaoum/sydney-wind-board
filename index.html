@@ -640,14 +640,30 @@ async function loadObs(id){
   }catch(e){if(!same())return;if(!mine.obsErr)mine.obsErr='down';mine.cur=null}
   render();
 }
-// The forecast model can be a few degrees off BOM's real reading. Shift the forecast for the next
-// few hours by that difference (fully for 3 hours, fading to nothing by 12 hours) so the cards
-// and hourly temperatures agree with the big BOM number.
+// The forecast model can be a few degrees off BOM's real reading. Shift the coming hours by that difference so the
+// cards and hourly temperatures agree with the big BOM number: the first 6 degrees of it fully for 3 hours, fading to
+// nothing by 12, anything beyond that gone by 6 hours. A cool change (5 degrees or more down in 2 hours) needs care, as
+// the air after it has nothing to do with the air before it:
+// - still ahead: the shift fades out as the forecast temperature drops;
+// - came earlier than forecast (already much cooler): stay at or below the reading, so it never warms up again;
+// - is running late (still hot after the forecast drop): slide down to the forecast within 3 hours.
 function nudge(t,obs){
-  if(!data.te0)data.te0=data.te.slice();data.te=data.te0.slice();
+  if(!data.te0)data.te0=data.te.slice();const T=data.te0;data.te=T.slice();
   const v=at(t);if(!v||v.te==null){makeDays();return}
-  const off=Math.max(-6,Math.min(6,obs-v.te));data.off=off;
-  data.te=data.te0.map((x,i)=>{if(x==null)return x;const h=(data.t[i]-t)/3600e3;const w=h<=3?1:h>=12?0:(12-h)/9;return x+off*w});
+  const off=obs-v.te,near=Math.max(-6,Math.min(6,off)),far=off-near;data.off=off;
+  const k=data.t.findIndex(d=>d>t),drop=i=>T[i]!=null&&T[i+2]!=null&&T[i]-T[i+2]>=5; // k = first hour after the reading
+  let c=-1;for(let i=Math.max(0,k-1);i<k+10;i++)if(drop(i)){c=i;break} // the change still to come, if there is one
+  let end=c;while(c>=0&&end<c+6&&T[end+1]!=null&&T[end]-T[end+1]>=1.5)end++;
+  const early=c>=0&&off<=-5,late=off>=5&&[4,3,2].some(n=>k-n>=0&&drop(k-n)&&T[k-n]-v.te>=5);
+  data.te=T.map((x,i)=>{if(x==null)return x;const h=(data.t[i]-t)/36e5;
+    if(h>12)return x;
+    if(early&&h>0)return Math.min(x,obs);
+    if(late)return x+off*Math.min(1,Math.max(0,1-h/3));
+    const w=h<=3?1:(12-h)/9,w2=h<=0?1:Math.max(0,1-h/6);
+    const left=c<0||i<=c?1:i>=end?0:(T[i]-T[end])/(T[c]-T[end]);
+    return x+(near*w+far*w2)*left});
+  // the hour we're in now shows the reading itself, unless the reading is old
+  const ni=nowIdx();if(Math.abs(cityNow()-t)<90*6e4&&data.te[ni]!=null)data.te[ni]=obs;
   data.nt=+t-36e5;makeDays();
 }
 // temperature for the day's high and low: the corrected forecast (same as hour by hour) from now on, the original for hours already gone
